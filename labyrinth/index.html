@@ -302,6 +302,48 @@
       transform: translateX(-50%) translateY(0);
     }
 
+    /* Live Voice Control Banner */
+    .voice-banner {
+      position: fixed;
+      top: calc(max(8px, env(safe-area-inset-top)) + 52px);
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 45;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      max-width: min(440px, calc(100vw - 24px));
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(18, 6, 4, 0.88);
+      border: 1px solid rgba(74, 222, 128, 0.48);
+      color: #dcfce7;
+      font-size: 12px;
+      font-weight: 700;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.48);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .voice-banner.active {
+      display: flex;
+    }
+    .voice-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--ok);
+      box-shadow: 0 0 8px var(--ok);
+      flex-shrink: 0;
+      animation: voicePulse 1.2s ease-in-out infinite;
+    }
+    @keyframes voicePulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.75); }
+    }
+
     /* Welcome / Permission Overlay */
     .overlay {
       position: fixed;
@@ -798,10 +840,12 @@
       display: none;
     }
 
-    @media (max-width: 390px) {
-      .level-select { max-width: 118px; font-size: 11.5px; }
+    @media (max-width: 410px) {
+      .level-select { max-width: 112px; font-size: 11.5px; }
       .stat-pill { font-size: 11.5px; padding: 4px 6px; }
       .icon-btn { padding: 0 7px; font-size: 11px; }
+      .sensor-badge { padding: 0 8px; font-size: 11px; gap: 4px; }
+      .mini-level-indicator { font-size: 10px; gap: 4px; }
     }
   </style>
 </head>
@@ -830,16 +874,23 @@
     <div class="hud-group">
       <button id="btn-calibrate" class="icon-btn" type="button" title="將目前握持姿態設為水平，再按一次回真實 0°">設為水平</button>
       <button id="btn-hop" class="icon-btn" type="button" title="輕彈跳躍（也可輕敲機背或按空白鍵）">微跳</button>
+      <button id="btn-voice" class="icon-btn" type="button" title="語音聲控：說上、下、左、右、停、跳">聲控</button>
     </div>
     <div class="mini-level-indicator" title="即時傾角氣泡儀">
       <div class="mini-bubble-ring"><div id="mini-bubble" class="mini-bubble-dot"></div></div>
       <span id="mini-input-mode">待命</span>
     </div>
     <button id="btn-lab" class="sensor-badge" type="button" aria-label="開啟手機硬體實驗室">
-      <span>硬體實驗室</span>
-      <span id="active-sensor-count" class="sensor-count">0/10</span>
+      <span>實驗室</span>
+      <span id="active-sensor-count" class="sensor-count">0/11</span>
     </button>
   </footer>
+
+  <!-- Live Voice Subtitle Pill -->
+  <div id="voice-banner" class="voice-banner" role="status" aria-live="polite">
+    <span class="voice-dot"></span>
+    <span id="voice-banner-text">聲控中：說「上／下／左／右／停／跳」</span>
+  </div>
 
   <!-- Toast -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
@@ -1435,6 +1486,8 @@
     wakeLockOn: true,
     compassLightOn: false,
     micBlowOn: false,
+    blowMode: 'smart', // 'smart' (away from nearest hole) | 'up' (bottom-mic upward gust)
+    voiceOn: false,
     camLightOn: false,
 
     // Live runtime states: 'active' | 'idle' | 'denied' | 'unsupported'
@@ -1447,6 +1500,7 @@
       fullscreen: (document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen) ? 'idle' : 'unsupported',
       compass: ('DeviceOrientationEvent' in window) ? 'idle' : 'unsupported',
       mic: (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) ? 'idle' : 'unsupported',
+      voice: (window.SpeechRecognition || window.webkitSpeechRecognition) ? 'idle' : 'unsupported',
       ambient: ('AmbientLightSensor' in window || (navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) ? 'idle' : 'unsupported',
       battery: (typeof navigator.getBattery === 'function') ? 'idle' : 'unsupported',
     },
@@ -1485,6 +1539,16 @@
     micAnalyser: null,
     micLevel: 0, // 0..1
     micBlowStrength: 0, // 0..1
+
+    // Voice control (Web Speech API)
+    voiceRec: null,
+    voiceTiltX: 0,
+    voiceTiltY: 0,
+    voiceSpeedDeg: 14, // gentle controllable rolling tilt angle
+    voiceBrakeUntil: 0,
+    voiceLastResultIdx: -1,
+    voiceLastMatchEnd: 0,
+    voiceLastLabel: '待命',
 
     // Camera / Ambient light
     ambientBrightness: 1.0, // 0.45 (dark room) .. 1.15 (bright room)
@@ -1820,9 +1884,12 @@
     let targetX = 0;
     let targetY = 0;
 
-    const liveG = (hw.gyroOn && !game.pointerActive && kbX === 0 && kbY === 0) ? getLiveScreenGravity() : null;
+    const liveG = (!hw.voiceOn && hw.gyroOn && !game.pointerActive && kbX === 0 && kbY === 0) ? getLiveScreenGravity() : null;
 
-    if (liveG) {
+    if (hw.voiceOn && !game.pointerActive && kbX === 0 && kbY === 0) {
+      targetX = hw.voiceTiltX;
+      targetY = hw.voiceTiltY;
+    } else if (liveG) {
       const cb = hw.calBasis;
       // Right (+screenX) = g · u ; Down (+screenY) = -(g · v)
       let gRight = liveG.x * cb.ux + liveG.y * cb.uy + liveG.z * cb.uz;
@@ -1920,20 +1987,51 @@
     // Active play timer
     game.elapsedMs += dt * 1000;
 
-    // Mic Blow Gust (pushes upward from phone bottom microphone + visual air streams!)
+    // Mic Blow Gust:
+    // - 'smart' mode: blasts radially AWAY from nearest trap hole within 95px (anti-fall rescue!), else upward
+    // - 'up' mode: classic bottom-mic upward air stream
+    let windAx = 0;
     let windAy = 0;
     if (hw.micBlowOn && hw.micBlowStrength > 0.08) {
-      windAy = -hw.micBlowStrength * 760;
+      let dirX = 0;
+      let dirY = -1;
+      let originX = BORDER + Math.random() * (BOARD_W - BORDER * 2);
+      let originY = BOARD_H - BORDER - 8;
+
+      if (hw.blowMode === 'smart') {
+        let nearest = null;
+        let minDist = 95;
+        for (let i = 0; i < lv.holes.length; i++) {
+          const h = lv.holes[i];
+          const d = Math.hypot(b.x - h.x, b.y - h.y);
+          if (d < minDist && d > 1) {
+            minDist = d;
+            nearest = h;
+          }
+        }
+        if (nearest) {
+          dirX = (b.x - nearest.x) / minDist;
+          dirY = (b.y - nearest.y) / minDist;
+          originX = nearest.x;
+          originY = nearest.y;
+        }
+      }
+
+      const force = hw.micBlowStrength * 760;
+      windAx = dirX * force;
+      windAy = dirY * force;
+
       if (Math.random() < hw.micBlowStrength * 0.85) {
+        const spd = 175 + Math.random() * 175 * hw.micBlowStrength;
         game.particles.push({
-          x: BORDER + Math.random() * (BOARD_W - BORDER * 2),
-          y: BOARD_H - BORDER - 8,
-          vx: (Math.random() - 0.5) * 28,
-          vy: -190 - Math.random() * 190 * hw.micBlowStrength,
-          life: 0.45,
-          maxLife: 0.45,
-          size: 1.8,
-          color: 'rgba(255, 240, 225, 0.7)'
+          x: originX + (Math.random() - 0.5) * 14,
+          y: originY + (Math.random() - 0.5) * 14,
+          vx: dirX * spd + (Math.random() - 0.5) * 32,
+          vy: dirY * spd + (Math.random() - 0.5) * 32,
+          life: 0.42,
+          maxLife: 0.42,
+          size: 1.9,
+          color: 'rgba(255, 240, 225, 0.78)'
         });
       }
     }
@@ -1942,6 +2040,7 @@
     const SUB = 4;
     const sdt = dt / SUB;
     const gravityAccel = 960; // px/s^2 at 90° vertical — weighty, controllable marble feel
+    const voiceBraking = hw.voiceOn && performance.now() < hw.voiceBrakeUntil;
 
     for (let s = 0; s < SUB; s++) {
       // Z-axis Hop physics
@@ -1961,14 +2060,15 @@
       }
 
       // Apply gravity from tilt + mic wind
-      const ax = Math.sin((game.tiltX * Math.PI) / 180) * gravityAccel;
+      const ax = Math.sin((game.tiltX * Math.PI) / 180) * gravityAccel + windAx;
       const ay = Math.sin((game.tiltY * Math.PI) / 180) * gravityAccel + windAy;
 
       b.vx += ax * sdt;
       b.vy += ay * sdt;
 
-      // Balanced rolling friction so marble glides naturally yet brakes cleanly
-      const drag = Math.exp((b.z > 1 ? -0.35 : -1.35) * sdt);
+      // Balanced rolling friction (strong crisp brake when voice says "停"!)
+      const dragRate = b.z > 1 ? -0.35 : (voiceBraking ? -9.5 : -1.35);
+      const drag = Math.exp(dragRate * sdt);
       b.vx *= drag;
       b.vy *= drag;
 
@@ -2864,6 +2964,10 @@
       updateHardwareUI();
       return;
     }
+    if (hw.voiceOn) {
+      // OS single-mic session exclusivity on mobile: stop SpeechRecognition before opening getUserMedia
+      toggleVoiceControl(false, true);
+    }
     try {
       sound.init();
       const stream = await navigator.mediaDevices.getUserMedia({
@@ -2878,7 +2982,9 @@
       hw.micAnalyser = analyser;
       hw.micBlowOn = true;
       hw.status.mic = 'active';
-      showToast('麥克風吹氣物理已啟用：朝手機底部吹氣即可推動鋼珠！');
+      showToast(hw.blowMode === 'smart'
+        ? '吹氣已啟用（智慧避洞模式）：靠近陷阱洞吹氣會自動往安全反方向吹開！'
+        : '吹氣已啟用（固定向上）：朝手機底部吹氣即可向上推動鋼珠！');
     } catch (_) {
       hw.micBlowOn = false;
       hw.status.mic = 'denied';
@@ -2897,6 +3003,205 @@
     const avg = sum / (62 * 255);
     hw.micLevel = avg;
     hw.micBlowStrength = avg > 0.24 ? Math.min(1, (avg - 0.24) / 0.42) : 0;
+  }
+
+  // Optional Feature: Voice Control (Web Speech API — interim low-latency incremental parser)
+  const VOICE_RULES = [
+    { cmd: 'reset', label: '重來', re: /(重來|重新開始|重新|restart|reset)/gi },
+    { cmd: 'stop',  label: '煞車停止', re: /(煞車|剎車|不要動|停止|站住|停|stop|brake|halt)/gi },
+    { cmd: 'hop',   label: '微跳', re: /(起跳|微跳|跳躍|跳|jump|hop)/gi },
+    { cmd: 'fast',  label: '加速', re: /(快一點|加速|快|fast|faster)/gi },
+    { cmd: 'slow',  label: '減速', re: /(慢一點|減速|慢|slow|slower)/gi },
+    { cmd: 'up',    label: '向上', re: /(往上|上面|向上|往前|上|尚|up|north)/gi },
+    { cmd: 'down',  label: '向下', re: /(往下|下面|向下|往後|下|夏|down|south)/gi },
+    { cmd: 'left',  label: '向左', re: /(往左|左邊|向左|左|做|坐|昨|left|west)/gi },
+    { cmd: 'right', label: '向右', re: /(往右|右邊|向右|右|又|有|幼|right|east)/gi },
+  ];
+
+  function setVoiceBanner(text, active) {
+    const el = document.getElementById('voice-banner');
+    const tx = document.getElementById('voice-banner-text');
+    if (el) el.classList.toggle('active', !!active);
+    if (tx && text) tx.textContent = text;
+    const btn = document.getElementById('btn-voice');
+    if (btn) btn.classList.toggle('active', !!active);
+  }
+
+  function applyVoiceCommand(cmd, heardWord) {
+    const d = hw.voiceSpeedDeg;
+    let label = '';
+    switch (cmd) {
+      case 'up':
+        hw.voiceTiltX = 0; hw.voiceTiltY = -d; hw.voiceBrakeUntil = 0;
+        label = `↑ 向上 (${d}°)`; break;
+      case 'down':
+        hw.voiceTiltX = 0; hw.voiceTiltY = d; hw.voiceBrakeUntil = 0;
+        label = `↓ 向下 (${d}°)`; break;
+      case 'left':
+        hw.voiceTiltX = -d; hw.voiceTiltY = 0; hw.voiceBrakeUntil = 0;
+        label = `← 向左 (${d}°)`; break;
+      case 'right':
+        hw.voiceTiltX = d; hw.voiceTiltY = 0; hw.voiceBrakeUntil = 0;
+        label = `→ 向右 (${d}°)`; break;
+      case 'stop':
+        hw.voiceTiltX = 0; hw.voiceTiltY = 0;
+        hw.voiceBrakeUntil = performance.now() + 650;
+        label = '■ 急煞停止'; break;
+      case 'hop':
+        triggerHop('voice');
+        label = '⤴ 語音微跳'; break;
+      case 'fast':
+        hw.voiceSpeedDeg = Math.min(24, hw.voiceSpeedDeg + 5);
+        if (hw.voiceTiltX !== 0) hw.voiceTiltX = Math.sign(hw.voiceTiltX) * hw.voiceSpeedDeg;
+        if (hw.voiceTiltY !== 0) hw.voiceTiltY = Math.sign(hw.voiceTiltY) * hw.voiceSpeedDeg;
+        label = `⚡ 加速 (${hw.voiceSpeedDeg}°)`; break;
+      case 'slow':
+        hw.voiceSpeedDeg = Math.max(8, hw.voiceSpeedDeg - 4);
+        if (hw.voiceTiltX !== 0) hw.voiceTiltX = Math.sign(hw.voiceTiltX) * hw.voiceSpeedDeg;
+        if (hw.voiceTiltY !== 0) hw.voiceTiltY = Math.sign(hw.voiceTiltY) * hw.voiceSpeedDeg;
+        label = `🐢 減速 (${hw.voiceSpeedDeg}°)`; break;
+      case 'reset':
+        hw.voiceTiltX = 0; hw.voiceTiltY = 0;
+        loadLevel(game.levelIdx, true);
+        label = '↺ 重開本關'; break;
+      default:
+        return;
+    }
+    hw.voiceLastLabel = label;
+    triggerHaptic(14);
+    setVoiceBanner(`聽到「${heardWord}」→ ${label}`, true);
+  }
+
+  function parseVoiceTranscript(resultIdx, transcript) {
+    const text = (transcript || '').trim();
+    if (!text) return;
+    if (resultIdx !== hw.voiceLastResultIdx) {
+      hw.voiceLastResultIdx = resultIdx;
+      hw.voiceLastMatchEnd = 0;
+    }
+    // Only scan the newly spoken tail beyond previous matched offset
+    const sliceStart = Math.min(hw.voiceLastMatchEnd, text.length);
+    const tail = text.slice(sliceStart);
+    if (!tail) return;
+
+    // Find the latest command match inside the new tail
+    let best = null;
+    for (let i = 0; i < VOICE_RULES.length; i++) {
+      const rule = VOICE_RULES[i];
+      rule.re.lastIndex = 0;
+      let m;
+      while ((m = rule.re.exec(tail)) !== null) {
+        const absEnd = sliceStart + m.index + m[0].length;
+        if (!best || absEnd > best.absEnd) {
+          best = { cmd: rule.cmd, word: m[0], absEnd };
+        }
+      }
+    }
+
+    if (best) {
+      hw.voiceLastMatchEnd = best.absEnd;
+      applyVoiceCommand(best.cmd, best.word);
+    } else {
+      const snippet = text.slice(-10);
+      setVoiceBanner(`聽見「${snippet}」· 說「上/下/左/右/停/跳」`, true);
+    }
+  }
+
+  async function toggleVoiceControl(enable, silent = false) {
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!enable) {
+      hw.voiceOn = false;
+      hw.voiceTiltX = 0;
+      hw.voiceTiltY = 0;
+      hw.voiceBrakeUntil = 0;
+      hw.voiceLastResultIdx = -1;
+      hw.voiceLastMatchEnd = 0;
+      if (hw.voiceRec) {
+        const rec = hw.voiceRec;
+        hw.voiceRec = null;
+        try { rec.onend = null; rec.abort(); } catch (_) {}
+      }
+      if (hw.status.voice === 'active') hw.status.voice = 'idle';
+      setVoiceBanner('', false);
+      if (!silent) showToast('已關閉語音聲控，切回重力傾斜控制');
+      updateHardwareUI();
+      return;
+    }
+
+    if (!SpeechRec) {
+      hw.status.voice = 'unsupported';
+      showToast('此瀏覽器不支援 Web Speech API 語音辨識（建議用 Android Chrome / iOS Safari）');
+      updateHardwareUI();
+      return;
+    }
+
+    // Mobile OS shares a single mic capture session: cleanly turn off Mic Blow first
+    if (hw.micBlowOn) {
+      await toggleMicBlow(false);
+    }
+
+    sound.init();
+    hw.voiceOn = true;
+    hw.voiceTiltX = 0;
+    hw.voiceTiltY = 0;
+    hw.voiceLastResultIdx = -1;
+    hw.voiceLastMatchEnd = 0;
+    hw.status.voice = 'active';
+    setVoiceBanner('聲控已啟動：直接說「上／下／左／右／停／跳」', true);
+    if (!silent) showToast('語音聲控已啟動：說「上／下／左／右／停／跳」（聲控期間暫停傾斜感應）');
+    updateHardwareUI();
+
+    const startRecognizer = () => {
+      if (!hw.voiceOn) return;
+      try {
+        const rec = new SpeechRec();
+        rec.lang = 'zh-TW';
+        rec.continuous = true;
+        rec.interimResults = true;
+        rec.maxAlternatives = 2;
+
+        rec.onresult = (e) => {
+          if (!hw.voiceOn) return;
+          const idx = e.resultIndex;
+          const res = e.results[idx];
+          if (!res || !res[0]) return;
+          parseVoiceTranscript(idx, res[0].transcript);
+        };
+
+        rec.onerror = (e) => {
+          if (!hw.voiceOn) return;
+          if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+            hw.status.voice = 'denied';
+            toggleVoiceControl(false, true);
+            showToast('語音辨識麥克風權限未允許');
+          } else if (e.error === 'network') {
+            setVoiceBanner('語音辨識需要網路連線（系統語音引擎）', true);
+          }
+        };
+
+        rec.onend = () => {
+          // Mobile Chrome stops after brief silence — transparently keep listening while voiceOn
+          if (hw.voiceOn) {
+            hw.voiceLastResultIdx = -1;
+            hw.voiceLastMatchEnd = 0;
+            setTimeout(() => {
+              if (hw.voiceOn) startRecognizer();
+            }, 180);
+          }
+        };
+
+        hw.voiceRec = rec;
+        rec.start();
+      } catch (_) {
+        if (hw.voiceOn) {
+          setTimeout(() => {
+            if (hw.voiceOn) startRecognizer();
+          }, 400);
+        }
+      }
+    };
+
+    startRecognizer();
   }
 
   // Optional Feature: Ambient Light via native AmbientLightSensor OR local 32x24 front-camera luminance
@@ -3020,9 +3325,9 @@
   }
 
   function updateHardwareUI() {
-    // Count active capabilities out of 10
+    // Count active capabilities out of 11
     const activeCount = Object.values(hw.status).filter(s => s === 'active').length;
-    document.getElementById('active-sensor-count').textContent = `${activeCount}/10`;
+    document.getElementById('active-sensor-count').textContent = `${activeCount}/11`;
 
     // Environment summary
     const osLabel = isIOS ? 'iOS / Safari' : isAndroid ? 'Android 行動瀏覽器' : '桌面瀏覽器';
@@ -3031,7 +3336,8 @@
 
     // Mini mode label
     const modeEl = document.getElementById('mini-input-mode');
-    if (hw.gyroOn && hw.gyroReceived) modeEl.textContent = '陀螺儀';
+    if (hw.voiceOn) modeEl.textContent = '聲控中';
+    else if (hw.gyroOn && hasAnyTiltSensor()) modeEl.textContent = '3D 重力';
     else if (game.pointerActive) modeEl.textContent = '拖曳傾斜';
     else modeEl.textContent = isMobile ? '觸控/待感測' : '滑鼠/鍵盤';
 
@@ -3173,13 +3479,37 @@
         }
       },
       {
+        id: 'voice',
+        title: '語音聲控上下左右（Web Speech）',
+        desc: '說「上／下／左／右／停／跳／快／慢／重來」即時控球（聲控期間自動暫停傾斜與吹氣，避免搶佔麥克風）。',
+        st: hw.status.voice,
+        on: hw.voiceOn,
+        btnText: hw.voiceOn ? '關閉聲控' : '啟用語音聲控',
+        action: () => toggleVoiceControl(!hw.voiceOn)
+      },
+      {
         id: 'mic',
         title: '麥克風吹氣物理救球（選用）',
-        desc: '純本機頻譜偵測（不錄音不上傳）：朝手機底部吹氣可產生向上風壓推開鋼珠！',
+        desc: '純本機頻譜偵測（不錄音不上傳）：因瀏覽器僅提供單一混音通道，無法直接判別實體吹氣方位，提供智慧避洞或固定向上兩種風向。',
         st: hw.status.mic,
         on: hw.micBlowOn,
-        btnText: hw.micBlowOn ? '關閉麥克風' : '啟用吹氣',
+        btnText: hw.micBlowOn ? '關閉吹氣' : '啟用吹氣',
         action: () => toggleMicBlow(!hw.micBlowOn)
+      },
+      {
+        id: 'blowmode',
+        title: '吹氣風向策略',
+        desc: hw.blowMode === 'smart'
+          ? '目前：智慧避洞（靠近洞口吹氣自動往安全反方向吹開，無洞口時向上）。'
+          : '目前：固定向上（模擬由手機底部麥克風往上吹）。',
+        st: 'active',
+        on: hw.blowMode === 'smart',
+        btnText: hw.blowMode === 'smart' ? '智慧避洞' : '固定向上',
+        action: () => {
+          hw.blowMode = hw.blowMode === 'smart' ? 'up' : 'smart';
+          updateHardwareUI();
+          showToast(hw.blowMode === 'smart' ? '吹氣模式：智慧避洞（遠離最近洞口）' : '吹氣模式：固定向上');
+        }
       },
       {
         id: 'ambient',
@@ -3223,14 +3553,15 @@
 
     // Honest Capability Audit Table
     const auditRows = [
-      ['陀螺儀姿態', 'DeviceOrientationEvent', hw.status.gyro, isIOS ? 'iOS 13+ 須 HTTPS 且由按鈕呼叫 requestPermission()' : 'Android Chrome 預設支援；桌面端無硬體故自動切拖曳模式'],
-      ['三軸線性加速度', 'DeviceMotionEvent', hw.status.motion, '驅動 Z 軸輕敲微跳與劇烈搖晃重置；無純線性值時自動濾除重力'],
+      ['3D 重力傾斜', 'GravitySensor / accG / Orientation', hw.status.gyro, isIOS ? 'iOS 13+ 須 HTTPS 且點擊授權；優先採 3D 硬體重力向量無萬向鎖' : 'Android Chrome 優先採原生 GravitySensor，次選 accG 3D'],
+      ['三軸線性加速度', 'DeviceMotionEvent', hw.status.motion, '驅動 Z 軸輕敲微跳與劇烈搖晃重置；無純線性值時以 3D EMA 高通濾波'],
       ['觸覺震動馬達', 'navigator.vibrate()', hw.status.vibrate, 'Android Chrome 完整支援力度脈衝；iOS Safari 系統封鎖此 API'],
       ['程序化立體聲', 'Web Audio + StereoPanner', hw.status.audio, '全平台支援，零外部音檔，即時隨滾速與位置合成木紋聲與撞擊聲'],
       ['螢幕防休眠', 'navigator.wakeLock', hw.status.wakeLock, 'Chrome / Android / Safari 16.4+ 支援；切回分頁自動重新鎖定'],
       ['全螢幕 / 直向鎖定', 'Fullscreen + orientation.lock', hw.status.fullscreen, 'Android Chrome 支援；iOS Safari 需加入主畫面 (PWA) 才滿版'],
       ['電子羅盤磁力計', 'webkitCompassHeading / absolute', hw.status.compass, '手機轉身可驅動真實北極光源，桌面無磁力計'],
-      ['麥克風氣流偵測', 'getUserMedia + AnalyserNode', hw.status.mic, 'iOS/Android 皆支援（選用授權），純記憶體頻譜運算不上傳'],
+      ['語音聲控上下左右', 'SpeechRecognition (zh-TW)', hw.status.voice, 'Android Chrome 與 iOS Safari 14.5+ 支援；採 interim 增量解析降延遲（系統語音引擎約 250–600ms），且與吹氣互斥佔用麥克風'],
+      ['麥克風吹氣偵測', 'getUserMedia + AnalyserNode', hw.status.mic, '純本機頻譜運算不上傳；瀏覽器無法讀取多麥克風實體方位角，故提供「智慧避洞」與「固定向上」模式'],
       ['環境光適應', 'AmbientLightSensor / Front Cam', hw.status.ambient, '原生光感測器多數瀏覽器預設關閉，改以前鏡頭 32×24 本機均值估算'],
       ['系統電量 / 分享', 'getBattery / navigator.share', hw.status.battery, 'Battery API 僅 Chromium/Android；Web Share 行動裝置皆支援'],
     ];
@@ -3269,7 +3600,9 @@
 
     // Live compact tilt angle right next to bottom bubble when sensor is driving tilt
     const modeEl = document.getElementById('mini-input-mode');
-    if (hw.gyroOn && hasAnyTiltSensor() && !game.pointerActive) {
+    if (hw.voiceOn) {
+      modeEl.textContent = '聲控中';
+    } else if (hw.gyroOn && hasAnyTiltSensor() && !game.pointerActive) {
       const rx = Math.round(game.tiltX);
       const ry = Math.round(game.tiltY);
       modeEl.textContent = `${rx >= 0 ? '+' : ''}${rx}° / ${ry >= 0 ? '+' : ''}${ry}°`;
@@ -3479,6 +3812,11 @@
   document.getElementById('btn-hop').addEventListener('click', () => {
     sound.init();
     triggerHop('button');
+  });
+
+  document.getElementById('btn-voice').addEventListener('click', () => {
+    sound.init();
+    toggleVoiceControl(!hw.voiceOn);
   });
 
   // Sensor Lab Drawer Open / Close
