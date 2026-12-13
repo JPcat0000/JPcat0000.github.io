@@ -1,0 +1,3258 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#3a0a06" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>紅木滾珠迷宮 · 手機硬體極限實驗室</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%238b1710'/%3E%3Crect x='6' y='6' width='52' height='52' rx='10' fill='none' stroke='%23e87a58' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='14' fill='%23dce3ec'/%3E%3Ccircle cx='27' cy='27' r='5' fill='%23ffffff'/%3E%3C/svg%3E" />
+  <meta name="description" content="擬真 2.5D 紅木滾珠迷宮網頁版，深度整合手機陀螺儀、加速度計輕彈跳躍、觸覺震動、程序化立體聲物理音效、電子羅盤光源、麥克風吹氣物理、前鏡頭環境光與螢幕常亮。" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --wood-deep: #240503;
+      --wood-base: #4c0d08;
+      --wood-accent: #e87a58;
+      --amber: #ff9d4d;
+      --amber-soft: #ffd6a5;
+      --glass: rgba(24, 8, 6, 0.78);
+      --glass-strong: rgba(20, 7, 5, 0.93);
+      --border: rgba(255, 210, 185, 0.16);
+      --border-strong: rgba(255, 198, 165, 0.28);
+      --ink: #fdf2ea;
+      --ink-muted: #c9a798;
+      --ok: #4ade80;
+      --warn: #fbbf24;
+      --bad: #f87171;
+      --font-sans: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background: radial-gradient(circle at 50% 35%, #5c120b 0%, #2a0604 65%, #120201 100%);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    .app-shell {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    /* Full-bleed game stage */
+    .stage-wrap {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: calc(max(8px, env(safe-area-inset-top)) + 48px) 6px calc(max(8px, env(safe-area-inset-bottom)) + 52px);
+    }
+
+    #game-canvas {
+      display: block;
+      max-width: 100%;
+      max-height: 100%;
+      border-radius: 18px;
+      box-shadow:
+        0 26px 65px rgba(0, 0, 0, 0.72),
+        0 2px 10px rgba(0, 0, 0, 0.5),
+        inset 0 1px 0 rgba(255, 200, 175, 0.25);
+      touch-action: none;
+      cursor: grab;
+    }
+    #game-canvas:active {
+      cursor: grabbing;
+    }
+
+    /* Top HUD */
+    .top-hud {
+      position: fixed;
+      top: max(8px, env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(460px, calc(100vw - 16px));
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 6px 8px;
+      border-radius: 14px;
+      background: var(--glass);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.42);
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .level-select {
+      appearance: none;
+      -webkit-appearance: none;
+      background: rgba(255, 210, 185, 0.1);
+      color: var(--ink);
+      border: 1px solid var(--border-strong);
+      border-radius: 9px;
+      padding: 6px 24px 6px 10px;
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      outline: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23ffd6a5' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 7px center;
+      max-width: 148px;
+      text-overflow: ellipsis;
+    }
+    .level-select option {
+      background: #230806;
+      color: #fdf2ea;
+    }
+
+    .stat-pill {
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+      padding: 4px 8px;
+      border-radius: 8px;
+      background: rgba(0, 0, 0, 0.32);
+      border: 1px solid rgba(255, 210, 185, 0.1);
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+    }
+    .stat-pill .lbl {
+      font-family: var(--font-sans);
+      font-size: 10px;
+      font-weight: 500;
+      color: var(--ink-muted);
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      height: 32px;
+      padding: 0 9px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: rgba(255, 220, 200, 0.08);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+      white-space: nowrap;
+    }
+    .icon-btn:hover {
+      background: rgba(255, 220, 200, 0.16);
+      border-color: var(--border-strong);
+    }
+    .icon-btn:active {
+      transform: scale(0.95);
+    }
+    .icon-btn.active {
+      background: rgba(255, 157, 77, 0.22);
+      border-color: rgba(255, 157, 77, 0.55);
+      color: var(--amber-soft);
+    }
+
+    /* Bottom Action Bar */
+    .bottom-hud {
+      position: fixed;
+      bottom: max(8px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(460px, calc(100vw - 16px));
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 6px 8px;
+      border-radius: 14px;
+      background: var(--glass);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.42);
+    }
+
+    .sensor-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 34px;
+      padding: 0 11px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 157, 77, 0.45);
+      background: linear-gradient(135deg, rgba(232, 122, 88, 0.28), rgba(140, 32, 18, 0.35));
+      color: #ffe3c9;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+    .sensor-badge:active {
+      transform: scale(0.96);
+    }
+    .sensor-count {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.42);
+      color: var(--ok);
+    }
+
+    .mini-level-indicator {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+    .mini-bubble-ring {
+      position: relative;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 1px solid var(--border-strong);
+      background: rgba(0, 0, 0, 0.4);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .mini-bubble-dot {
+      position: absolute;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--amber);
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 0 6px var(--amber);
+    }
+
+    /* Toast feedback */
+    .toast {
+      position: fixed;
+      top: calc(max(8px, env(safe-area-inset-top)) + 56px);
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      z-index: 60;
+      max-width: min(440px, calc(100vw - 24px));
+      padding: 8px 14px;
+      border-radius: 14px;
+      background: rgba(16, 6, 4, 0.94);
+      border: 1px solid var(--border-strong);
+      color: var(--amber-soft);
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.45;
+      text-align: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      white-space: normal;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Welcome / Permission Overlay */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: rgba(12, 3, 2, 0.78);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      transition: opacity 0.25s ease;
+    }
+    .overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .modal-card {
+      width: min(410px, 100%);
+      max-height: 88dvh;
+      overflow-y: auto;
+      border-radius: 22px;
+      padding: 24px 22px 20px;
+      background: linear-gradient(165deg, rgba(64, 15, 10, 0.97), rgba(26, 6, 4, 0.98));
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.72);
+    }
+    .modal-card h1, .modal-card h2 {
+      margin: 0 0 6px;
+      font-size: 22px;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      color: #fff4ec;
+    }
+    .modal-sub {
+      margin: 0 0 16px;
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: var(--ink-muted);
+    }
+
+    .feature-preview-list {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin: 0 0 18px;
+    }
+    .fp-item {
+      padding: 9px 10px;
+      border-radius: 12px;
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px solid rgba(255, 210, 185, 0.12);
+    }
+    .fp-item strong {
+      display: block;
+      font-size: 12.5px;
+      color: var(--amber-soft);
+      margin-bottom: 2px;
+    }
+    .fp-item span {
+      display: block;
+      font-size: 11px;
+      line-height: 1.4;
+      color: var(--ink-muted);
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 13px 16px;
+      border-radius: 13px;
+      border: 1px solid rgba(255, 200, 150, 0.45);
+      background: linear-gradient(180deg, #e76c45 0%, #b83a1e 100%);
+      color: #fff;
+      font-family: var(--font-sans);
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(184, 58, 30, 0.45), inset 0 1px 0 rgba(255, 235, 215, 0.4);
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+    .btn-primary:active {
+      transform: scale(0.98);
+    }
+
+    .btn-secondary {
+      width: 100%;
+      margin-top: 9px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(255, 225, 205, 0.07);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    .btn-secondary:hover {
+      background: rgba(255, 225, 205, 0.13);
+    }
+
+    .modal-note {
+      margin: 12px 0 0;
+      font-size: 11.5px;
+      line-height: 1.5;
+      color: rgba(201, 167, 152, 0.8);
+      text-align: center;
+    }
+
+    /* Victory Stats */
+    .victory-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 14px 0 18px;
+    }
+    .v-stat {
+      text-align: center;
+      padding: 10px 6px;
+      border-radius: 12px;
+      background: rgba(0, 0, 0, 0.34);
+      border: 1px solid var(--border);
+    }
+    .v-stat .val {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--amber-soft);
+    }
+    .v-stat .k {
+      display: block;
+      margin-top: 2px;
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    /* Sensor Lab Drawer */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      background: rgba(10, 2, 1, 0.65);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+    .drawer-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .drawer {
+      position: fixed;
+      left: 50%;
+      bottom: 0;
+      transform: translateX(-50%) translateY(102%);
+      width: min(500px, 100vw);
+      max-height: 84dvh;
+      z-index: 75;
+      display: flex;
+      flex-direction: column;
+      border-radius: 22px 22px 0 0;
+      background: var(--glass-strong);
+      border: 1px solid var(--border-strong);
+      border-bottom: none;
+      box-shadow: 0 -20px 60px rgba(0, 0, 0, 0.72);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      padding-bottom: max(12px, env(safe-area-inset-bottom));
+    }
+    .drawer.open {
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .drawer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .drawer-head h2 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 900;
+      color: #fff3ea;
+    }
+    .drawer-head small {
+      display: block;
+      font-size: 11px;
+      color: var(--ink-muted);
+      margin-top: 1px;
+    }
+
+    .drawer-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .tab-btn {
+      padding: 8px 6px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: rgba(255, 220, 200, 0.06);
+      color: var(--ink-muted);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: rgba(255, 157, 77, 0.2);
+      border-color: rgba(255, 157, 77, 0.5);
+      color: var(--amber-soft);
+    }
+
+    .drawer-body {
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+      padding: 14px;
+      flex: 1;
+    }
+    .tab-panel {
+      display: none;
+    }
+    .tab-panel.active {
+      display: block;
+    }
+
+    /* Telemetry UI */
+    .telemetry-top {
+      display: grid;
+      grid-template-columns: 118px 1fr;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .spirit-level {
+      position: relative;
+      width: 118px;
+      height: 118px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 50% 50%, rgba(120, 25, 16, 0.5), rgba(14, 4, 3, 0.92));
+      border: 1px solid var(--border-strong);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .spirit-level::before, .spirit-level::after {
+      content: "";
+      position: absolute;
+      background: rgba(255, 210, 185, 0.16);
+    }
+    .spirit-level::before { width: 100%; height: 1px; }
+    .spirit-level::after { height: 100%; width: 1px; }
+    .spirit-ring {
+      position: absolute;
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      border: 1px dashed rgba(255, 210, 185, 0.24);
+    }
+    .spirit-dot {
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #fff, #cbd5e1 45%, #64748b 100%);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.7);
+      transform: translate(0, 0);
+    }
+
+    .metric-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+    .metric-box {
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(0, 0, 0, 0.34);
+      border: 1px solid rgba(255, 210, 185, 0.1);
+    }
+    .metric-box .k {
+      font-size: 10.5px;
+      color: var(--ink-muted);
+      display: block;
+    }
+    .metric-box .v {
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink);
+      display: block;
+      margin-top: 2px;
+    }
+
+    .scope-card {
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(0, 0, 0, 0.38);
+      border: 1px solid rgba(255, 210, 185, 0.12);
+      margin-bottom: 10px;
+    }
+    .scope-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      margin-bottom: 6px;
+    }
+    .scope-head strong {
+      color: var(--amber-soft);
+      font-family: var(--font-mono);
+    }
+    #accel-scope {
+      width: 100%;
+      height: 66px;
+      display: block;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .meter-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .bar-track {
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+      margin-top: 6px;
+    }
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #4ade80, #fbbf24, #f87171);
+      transition: width 0.08s linear;
+    }
+
+    /* Hardware feature toggles */
+    .hw-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .hw-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(0, 0, 0, 0.32);
+      border: 1px solid rgba(255, 210, 185, 0.11);
+    }
+    .hw-info {
+      min-width: 0;
+      flex: 1;
+    }
+    .hw-title {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .hw-desc {
+      margin: 2px 0 0;
+      font-size: 11px;
+      line-height: 1.4;
+      color: var(--ink-muted);
+    }
+    .pill-status {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+    .pill-ok { background: rgba(74, 222, 128, 0.16); color: var(--ok); border-color: rgba(74, 222, 128, 0.35); }
+    .pill-warn { background: rgba(251, 191, 36, 0.16); color: var(--warn); border-color: rgba(251, 191, 36, 0.35); }
+    .pill-bad { background: rgba(248, 113, 113, 0.16); color: var(--bad); border-color: rgba(248, 113, 113, 0.35); }
+
+    .toggle-btn {
+      padding: 6px 11px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      background: rgba(255, 225, 205, 0.08);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .toggle-btn.on {
+      background: rgba(74, 222, 128, 0.22);
+      border-color: rgba(74, 222, 128, 0.55);
+      color: #bbf7d0;
+    }
+
+    /* Capability audit cards (mobile-first, zero horizontal squeeze) */
+    .audit-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .audit-card {
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(0, 0, 0, 0.34);
+      border: 1px solid rgba(255, 210, 185, 0.12);
+    }
+    .audit-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 5px;
+    }
+    .audit-card-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .audit-card code {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: #f9cbb1;
+      background: rgba(255, 195, 165, 0.1);
+      border: 1px solid rgba(255, 195, 165, 0.16);
+      padding: 2px 6px;
+      border-radius: 6px;
+      margin-bottom: 5px;
+      word-break: break-word;
+    }
+    .audit-card-note {
+      font-size: 11.5px;
+      line-height: 1.48;
+      color: var(--ink-muted);
+    }
+    .audit-note {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(255, 157, 77, 0.1);
+      border: 1px solid rgba(255, 157, 77, 0.25);
+      font-size: 11.5px;
+      line-height: 1.55;
+      color: #f3d6c5;
+    }
+
+    /* Sensitivity Slider */
+    .slider-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 10px;
+      padding: 9px 12px;
+      border-radius: 11px;
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px solid rgba(255, 210, 185, 0.1);
+      font-size: 12px;
+    }
+    .slider-row input[type="range"] {
+      flex: 1;
+      accent-color: var(--amber);
+    }
+
+    /* Hidden camera sampling elements */
+    #cam-video, #cam-canvas {
+      display: none;
+    }
+
+    @media (max-width: 390px) {
+      .level-select { max-width: 118px; font-size: 11.5px; }
+      .stat-pill { font-size: 11.5px; padding: 4px 6px; }
+      .icon-btn { padding: 0 7px; font-size: 11px; }
+    }
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <!-- Top HUD -->
+  <header class="top-hud" aria-label="遊戲狀態列">
+    <div class="hud-group">
+      <select id="level-select" class="level-select" aria-label="選擇關卡"></select>
+      <div class="stat-pill" title="本關計時"><span class="lbl">時間</span><span id="hud-time">00:00.0</span></div>
+      <div class="stat-pill" title="落洞次數"><span class="lbl">落洞</span><span id="hud-falls">0</span></div>
+    </div>
+    <div class="hud-group">
+      <button id="btn-sound" class="icon-btn active" type="button" title="音效開關" aria-label="切換音效">音效</button>
+      <button id="btn-reset" class="icon-btn" type="button" title="重新開始本關" aria-label="重新開始">重來</button>
+    </div>
+  </header>
+
+  <!-- Main 2.5D Wooden Labyrinth Canvas -->
+  <main class="stage-wrap">
+    <canvas id="game-canvas" width="360" height="580" aria-label="紅木滾珠迷宮遊戲畫布"></canvas>
+  </main>
+
+  <!-- Bottom Hardware & Controls Bar -->
+  <footer class="bottom-hud" aria-label="感測器與操作列">
+    <div class="hud-group">
+      <button id="btn-calibrate" class="icon-btn" type="button" title="以目前手機角度作為水平歸零">水平歸零</button>
+      <button id="btn-hop" class="icon-btn" type="button" title="輕彈跳躍（也可輕敲機背或按空白鍵）">微跳</button>
+    </div>
+    <div class="mini-level-indicator" title="即時傾角氣泡儀">
+      <div class="mini-bubble-ring"><div id="mini-bubble" class="mini-bubble-dot"></div></div>
+      <span id="mini-input-mode">待命</span>
+    </div>
+    <button id="btn-lab" class="sensor-badge" type="button" aria-label="開啟手機硬體實驗室">
+      <span>硬體實驗室</span>
+      <span id="active-sensor-count" class="sensor-count">0/10</span>
+    </button>
+  </footer>
+
+  <!-- Toast -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- First-run Welcome & Permission Modal -->
+  <div id="welcome-overlay" class="overlay">
+    <section class="modal-card" role="dialog" aria-labelledby="welcome-title">
+      <h1 id="welcome-title">紅木滾珠迷宮 · 手機硬體極限版</h1>
+      <p class="modal-sub">
+        以純網頁實作實體紅木迷宮，一次驗證手機瀏覽器內建硬體究竟能做到什麼程度：真實重力傾斜、Z 軸輕彈越洞、速度感應震動、程序化立體聲木塊音效、電子羅盤光源、麥克風吹氣救球與環境光感應。
+      </p>
+      <div class="feature-preview-list">
+        <div class="fp-item">
+          <strong>陀螺儀 + 2.5D 視差</strong>
+          <span>傾斜即滾珠，木牆立體透視與陰影隨傾角移動</span>
+        </div>
+        <div class="fp-item">
+          <strong>加速度計微跳</strong>
+          <span>輕敲機背或瞬間上彈，鋼珠可短暫躍過陷阱洞</span>
+        </div>
+        <div class="fp-item">
+          <strong>物理合成音效＋震動</strong>
+          <span>即時合成鋼珠滾木紋聲與撞擊力道震動（Android）</span>
+        </div>
+        <div class="fp-item">
+          <strong>進階硬體實驗室</strong>
+          <span>內建羅盤光源、吹氣風壓、前鏡頭環境光與能力真相表</span>
+        </div>
+      </div>
+      <button id="btn-start-sensors" class="btn-primary" type="button">啟用手機感測器並開始遊玩</button>
+      <button id="btn-start-touch" class="btn-secondary" type="button">改用觸控拖曳 / 滑鼠鍵盤遊玩</button>
+      <p class="modal-note">
+        提示：iOS 需透過 HTTPS（如 GitHub Pages）並由按鈕點擊授權陀螺儀；若以桌面瀏覽器開啟，可直接按住木板拖曳傾斜或使用方向鍵 / WASD ＋ 空白鍵微跳。
+      </p>
+    </section>
+  </div>
+
+  <!-- Level Victory Modal -->
+  <div id="victory-overlay" class="overlay hidden">
+    <section class="modal-card" role="dialog" aria-labelledby="victory-title">
+      <h2 id="victory-title">關卡完成！</h2>
+      <p id="victory-sub" class="modal-sub">鋼珠已精準落入終點槽。</p>
+      <div class="victory-grid">
+        <div class="v-stat"><span id="v-time" class="val">00:00.0</span><span class="k">本局時間</span></div>
+        <div class="v-stat"><span id="v-best" class="val">--</span><span class="k">最佳紀錄</span></div>
+        <div class="v-stat"><span id="v-falls" class="val">0</span><span class="k">落洞次數</span></div>
+      </div>
+      <button id="btn-next-level" class="btn-primary" type="button">挑戰下一關</button>
+      <div class="btn-row">
+        <button id="btn-replay-level" class="btn-secondary" type="button" style="margin-top:0">重玩本關</button>
+        <button id="btn-share-score" class="btn-secondary" type="button" style="margin-top:0">分享成績</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Sensor Lab Drawer -->
+  <div id="drawer-backdrop" class="drawer-backdrop"></div>
+  <aside id="lab-drawer" class="drawer" aria-label="手機硬體實驗室">
+    <div class="drawer-head">
+      <div>
+        <h2>手機硬體極限實驗室</h2>
+        <small id="lab-env-summary">正在偵測裝置環境…</small>
+      </div>
+      <button id="btn-close-lab" class="icon-btn" type="button">關閉</button>
+    </div>
+
+    <div class="drawer-tabs" role="tablist">
+      <button class="tab-btn active" data-tab="telemetry" type="button" role="tab">即時遙測</button>
+      <button class="tab-btn" data-tab="features" type="button" role="tab">硬體開關</button>
+      <button class="tab-btn" data-tab="audit" type="button" role="tab">能力真相表</button>
+    </div>
+
+    <div class="drawer-body">
+      <!-- Tab 1: Telemetry -->
+      <section id="tab-telemetry" class="tab-panel active">
+        <div class="telemetry-top">
+          <div class="spirit-level" aria-label="即時水平氣泡儀">
+            <div class="spirit-ring"></div>
+            <div id="spirit-dot" class="spirit-dot"></div>
+          </div>
+          <div class="metric-grid">
+            <div class="metric-box"><span class="k">左右傾角 Roll (γ)</span><span id="tel-roll" class="v">0.0°</span></div>
+            <div class="metric-box"><span class="k">前後傾角 Pitch (β)</span><span id="tel-pitch" class="v">0.0°</span></div>
+            <div class="metric-box"><span class="k">電子羅盤方位</span><span id="tel-compass" class="v">--</span></div>
+            <div class="metric-box"><span class="k">實測更新率 / 電量</span><span id="tel-fps-bat" class="v">-- Hz</span></div>
+          </div>
+        </div>
+
+        <div class="scope-card">
+          <div class="scope-head">
+            <span>Z 軸線性加速度即時波形（輕敲機背可觸發微跳）</span>
+            <strong id="tel-gpeak">0.00 G</strong>
+          </div>
+          <canvas id="accel-scope" width="440" height="66"></canvas>
+        </div>
+
+        <div class="meter-row">
+          <div class="scope-card" style="margin-bottom:0">
+            <div class="scope-head">
+              <span>麥克風氣流能量</span>
+              <strong id="tel-mic">未啟用</strong>
+            </div>
+            <div class="bar-track"><div id="bar-mic" class="bar-fill"></div></div>
+          </div>
+          <div class="scope-card" style="margin-bottom:0">
+            <div class="scope-head">
+              <span>環境光亮度係數</span>
+              <strong id="tel-lux">未啟用</strong>
+            </div>
+            <div class="bar-track"><div id="bar-lux" class="bar-fill"></div></div>
+          </div>
+        </div>
+
+        <div class="slider-row">
+          <span>傾斜靈敏度</span>
+          <input id="sensitivity-slider" type="range" min="0.6" max="1.8" step="0.1" value="1.0" />
+          <strong id="sensitivity-val" style="font-family:var(--font-mono)">1.0×</strong>
+        </div>
+      </section>
+
+      <!-- Tab 2: Interactive Hardware Features -->
+      <section id="tab-features" class="tab-panel">
+        <div class="hw-list" id="hw-list"></div>
+      </section>
+
+      <!-- Tab 3: Honest Platform Capability Audit -->
+      <section id="tab-audit" class="tab-panel">
+        <div id="audit-list" class="audit-list"></div>
+        <div class="audit-note">
+          <strong>工程誠實邊界說明：</strong>本頁所有狀態皆以瀏覽器執行期真實偵測為準，不假造感測數據。在 <strong>Android Chrome</strong> 上可完整啟用陀螺儀、加速度計、震動馬達、全螢幕直向鎖定、螢幕常亮、麥克風與前鏡頭環境光；在 <strong>iOS Safari</strong> 上除 <code>Vibration API</code> 與 <code>orientation.lock</code> 受 Apple 系統政策封鎖外，其餘（陀螺儀、加速度計、羅盤、立體聲合成、螢幕常亮、麥克風吹氣、前鏡頭環境光）皆可於 HTTPS 網頁真實運作。
+        </div>
+      </section>
+    </div>
+  </aside>
+
+  <!-- Hidden elements for purely local camera ambient-light luminance sampling -->
+  <video id="cam-video" playsinline muted autoplay></video>
+  <canvas id="cam-canvas" width="32" height="24"></canvas>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================================
+   * 1. BOARD CONSTANTS & 5 VERIFIED HANDCRAFTED LEVELS
+   * Logical coordinate space: 360 x 580 (portrait phone aspect)
+   * Inner playable rectangle: x in [14, 346] (W=332), y in [14, 566] (H=552)
+   * Grid helper: 6 cols x 10 rows -> cell ~55.33 x 55.2 px
+   * ========================================================================= */
+  const BOARD_W = 360;
+  const BOARD_H = 580;
+  const BORDER = 14;
+  const WALL_T = 10;
+  const BALL_R = 11;
+  const HOLE_R = 13.2;
+  const GOAL_R = 15.5;
+  const CELL_W = (BOARD_W - BORDER * 2) / 6; // 55.333
+  const CELL_H = (BOARD_H - BORDER * 2) / 10; // 55.2
+
+  const gx = (c) => BORDER + c * CELL_W;
+  const gy = (r) => BORDER + r * CELL_H;
+  const cx = (c) => BORDER + (c + 0.5) * CELL_W;
+  const cy = (r) => BORDER + (r + 0.5) * CELL_H;
+
+  // Helpers to build clean miter-friendly horizontal & vertical wall segments
+  const hWall = (r, c1, c2) => ({
+    x: gx(c1) - WALL_T / 2,
+    y: gy(r) - WALL_T / 2,
+    w: (c2 - c1) * CELL_W + WALL_T,
+    h: WALL_T
+  });
+  const vWall = (c, r1, r2) => ({
+    x: gx(c) - WALL_T / 2,
+    y: gy(r1) - WALL_T / 2,
+    w: WALL_T,
+    h: (r2 - r1) * CELL_H + WALL_T
+  });
+
+  const LEVELS = [
+    {
+      id: 1,
+      name: 'L1 經典紅木',
+      subtitle: '復刻經典紅木結構：沿左廊滑下、穿越中段迴廊，送入中央橙光目標。',
+      start: { x: cx(0), y: cy(0) },
+      goal: { x: cx(1), y: cy(5) },
+      walls: [
+        // Upper section (mirrors iconic screenshot left rail + top-mid L pockets)
+        vWall(1, 0, 2),
+        hWall(1, 2, 3),
+        vWall(3, 0, 1),
+        hWall(1, 4, 6),
+        vWall(4, 1, 3),
+        hWall(3, 1, 3),
+        vWall(2, 3, 4),
+        hWall(3, 4, 5),
+        // Mid horizontal spine (like the long middle divider in the screenshot)
+        hWall(4, 0, 4),
+        vWall(5, 2, 4),
+        // Middle-left goal pocket (orange goal sits cleanly in col 1, row 5!)
+        vWall(1, 5, 7),
+        hWall(5, 2, 4),
+        vWall(2, 5, 7),
+        hWall(7, 1, 4),
+        vWall(4, 6, 8),
+        hWall(6, 4, 6),
+        // Lower section vertical rails (like bottom of reference photo)
+        vWall(2, 7, 9),
+        hWall(8, 0, 1),
+        vWall(3, 8, 10),
+        hWall(8, 4, 5),
+        vWall(5, 7, 9),
+      ],
+      holes: [
+        // Tucked into pockets, turn corners, and wide chambers (matching screenshot aesthetic!)
+        { x: cx(2), y: cy(0) },
+        { x: cx(5), y: cy(0) },
+        { x: cx(3), y: cy(1) },
+        { x: cx(5), y: cy(1.6) },
+        { x: cx(2), y: cy(2) },
+        { x: cx(3), y: cy(2) },
+        { x: cx(0), y: cy(3) },
+        { x: cx(4), y: cy(3) },
+        { x: cx(3), y: cy(5) },
+        { x: cx(5), y: cy(6) },
+        { x: cx(0), y: cy(7) },
+        { x: cx(3), y: cy(7) },
+        { x: cx(0), y: cy(9) },
+        { x: cx(4), y: cy(9) },
+      ]
+    },
+    {
+      id: 2,
+      name: 'L2 雙峽谷試煉',
+      subtitle: '長直通道會快速累積滾動慣性，感受鋼珠滾木紋的音頻變化與剎車手感。',
+      start: { x: cx(0), y: cy(0) },
+      goal: { x: cx(5), y: cy(9) },
+      walls: [
+        vWall(1, 0, 8),
+        vWall(2, 2, 10),
+        hWall(1, 2, 5),
+        vWall(3, 1, 7),
+        hWall(8, 3, 5),
+        vWall(4, 3, 8),
+        vWall(5, 1, 6),
+        hWall(6, 5, 6),
+        hWall(2, 3, 4),
+      ],
+      holes: [
+        // Placed at ends of chutes & open turns so braking matters without wall-clipping
+        { x: cx(0), y: cy(9) },
+        { x: cx(1), y: cy(9) },
+        { x: cx(1), y: cy(0) },
+        { x: cx(3), y: cy(0) },
+        { x: cx(5), y: cy(0) },
+        { x: cx(2), y: cy(1) },
+        { x: cx(3), y: cy(2) },
+        { x: cx(4), y: cy(1) },
+        { x: cx(2), y: cy(8) },
+        { x: cx(3), y: cy(7) },
+        { x: cx(5), y: cy(5) },
+        { x: cx(4), y: cy(8) },
+      ]
+    },
+    {
+      id: 3,
+      name: 'L3 危機蜂巢',
+      subtitle: '開闊紅木廳佈滿鑽孔陷阱：精準微調水平傾角，或善用輕敲微跳脫困。',
+      start: { x: cx(2.5), y: cy(0) },
+      goal: { x: cx(2.5), y: cy(9) },
+      walls: [
+        hWall(2, 0, 2),
+        hWall(2, 4, 6),
+        hWall(4, 1, 5),
+        vWall(1, 4, 6),
+        vWall(5, 4, 6),
+        hWall(6, 1, 2),
+        hWall(6, 4, 5),
+        hWall(8, 0, 2),
+        hWall(8, 4, 6),
+      ],
+      holes: [
+        { x: cx(0.9), y: cy(1) },
+        { x: cx(4.1), y: cy(1) },
+        { x: cx(2.5), y: cy(2.5) },
+        { x: cx(0.5), y: cy(3) },
+        { x: cx(4.5), y: cy(3) },
+        { x: cx(1.8), y: cy(5) },
+        { x: cx(3.2), y: cy(5) },
+        { x: cx(0), y: cy(7) },
+        { x: cx(5), y: cy(7) },
+        { x: cx(2.5), y: cy(6.8) },
+        { x: cx(1.2), y: cy(9) },
+        { x: cx(3.8), y: cy(9) },
+      ]
+    },
+    {
+      id: 4,
+      name: 'L4 迴旋曲廊',
+      subtitle: '連續髮夾彎與轉角陷阱考驗手腕微控與水平歸零校準精度。',
+      start: { x: cx(0), y: cy(9) },
+      goal: { x: cx(5), y: cy(0) },
+      walls: [
+        hWall(8, 0, 5),
+        hWall(6, 1, 6),
+        hWall(4, 0, 5),
+        hWall(2, 1, 6),
+        vWall(2, 8, 9),
+        vWall(4, 6, 7),
+        vWall(2, 4, 5),
+        vWall(4, 2, 3),
+        vWall(3, 0, 1),
+      ],
+      holes: [
+        { x: cx(1), y: cy(8) },
+        { x: cx(3), y: cy(9) },
+        { x: cx(5), y: cy(9) },
+        { x: cx(4), y: cy(6) },
+        { x: cx(2), y: cy(7) },
+        { x: cx(0), y: cy(7) },
+        { x: cx(1), y: cy(4) },
+        { x: cx(3), y: cy(5) },
+        { x: cx(5), y: cy(5) },
+        { x: cx(4), y: cy(2) },
+        { x: cx(2), y: cy(3) },
+        { x: cx(0), y: cy(3) },
+        { x: cx(2), y: cy(0) },
+        { x: cx(0), y: cy(0) },
+      ]
+    },
+    {
+      id: 5,
+      name: 'L5 躍洞大師',
+      subtitle: '雙重路線：可穩健繞行外圍，或直接對準中軸陷阱以「輕敲微跳 / 吹氣」飛越速通！',
+      start: { x: cx(2.5), y: cy(9) },
+      goal: { x: cx(2.5), y: cy(0) },
+      walls: [
+        vWall(1, 1, 9),
+        vWall(5, 1, 9),
+        hWall(8, 1, 2),
+        hWall(8, 4, 5),
+        hWall(6, 2, 4),
+        hWall(4, 1, 2),
+        hWall(4, 4, 5),
+        hWall(2, 2, 4),
+        vWall(2, 3, 5),
+        vWall(4, 5, 7),
+      ],
+      holes: [
+        // Central shortcut hazards (can be hopped over OR bypassed via outer wings!)
+        { x: cx(2.5), y: cy(7.2) },
+        { x: cx(2.5), y: cy(4.5) },
+        { x: cx(2.5), y: cy(2.8) },
+        // Tactical pockets in chambers
+        { x: cx(1), y: cy(7) },
+        { x: cx(4), y: cy(7) },
+        { x: cx(1), y: cy(3) },
+        { x: cx(4), y: cy(3) },
+        { x: cx(0), y: cy(9) },
+        { x: cx(5), y: cy(9) },
+        { x: cx(0), y: cy(0) },
+        { x: cx(5), y: cy(0) },
+        { x: cx(1.2), y: cy(1) },
+        { x: cx(3.8), y: cy(1) },
+      ]
+    }
+  ];
+
+  /* =========================================================================
+   * 2. WEB AUDIO PROCEDURAL PHYSICS SOUND ENGINE (Zero External Audio Files)
+   * ========================================================================= */
+  class WoodSoundEngine {
+    constructor() {
+      this.ctx = null;
+      this.enabled = true;
+      this.stereoEnabled = true;
+      this.panner = null;
+      this.master = null;
+      this.rollGain = null;
+      this.rollFilter = null;
+      this.rollLfo = null;
+      this.rollLfoGain = null;
+      this.ready = false;
+      this.lastImpactTime = 0;
+    }
+
+    init() {
+      if (this.ready) {
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+        return true;
+      }
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return false;
+      try {
+        this.ctx = new AudioCtx();
+        this.master = this.ctx.createGain();
+        this.master.gain.value = this.enabled ? 0.85 : 0;
+
+        if (typeof this.ctx.createStereoPanner === 'function') {
+          this.panner = this.ctx.createStereoPanner();
+          this.panner.pan.value = 0;
+          this.panner.connect(this.master);
+        } else {
+          this.panner = this.master;
+        }
+        this.master.connect(this.ctx.destination);
+
+        // Continuous wood-grain rolling noise loop
+        const bufSize = this.ctx.sampleRate * 2;
+        const noiseBuf = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
+        const data = noiseBuf.getChannelData(0);
+        let lastOut = 0;
+        for (let i = 0; i < bufSize; i++) {
+          const white = Math.random() * 2 - 1;
+          lastOut = (lastOut + 0.08 * white) / 1.08;
+          data[i] = lastOut * 3.2;
+        }
+        const noiseSrc = this.ctx.createBufferSource();
+        noiseSrc.buffer = noiseBuf;
+        noiseSrc.loop = true;
+
+        this.rollFilter = this.ctx.createBiquadFilter();
+        this.rollFilter.type = 'bandpass';
+        this.rollFilter.frequency.value = 240;
+        this.rollFilter.Q.value = 2.4;
+
+        // Subtle grain-chatter modulation
+        this.rollGain = this.ctx.createGain();
+        this.rollGain.gain.value = 0;
+
+        noiseSrc.connect(this.rollFilter);
+        this.rollFilter.connect(this.rollGain);
+        this.rollGain.connect(this.panner);
+        noiseSrc.start();
+
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+        this.ready = true;
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    setEnabled(on) {
+      this.enabled = on;
+      if (this.master && this.ctx) {
+        this.master.gain.setTargetAtTime(on ? 0.85 : 0, this.ctx.currentTime, 0.03);
+      }
+    }
+
+    updateRoll(speed, normX, airborne) {
+      if (!this.ready || !this.ctx || !this.enabled) return;
+      const now = this.ctx.currentTime;
+      if (this.panner && this.panner.pan) {
+        const panVal = this.stereoEnabled ? Math.max(-0.85, Math.min(0.85, (normX - 0.5) * 1.6)) : 0;
+        this.panner.pan.setTargetAtTime(panVal, now, 0.04);
+      }
+      if (airborne || speed < 8) {
+        this.rollGain.gain.setTargetAtTime(0, now, 0.04);
+        return;
+      }
+      const normSpd = Math.min(1, speed / 340);
+      const targetGain = 0.015 + normSpd * 0.22;
+      const targetFreq = 180 + normSpd * 460;
+      this.rollGain.gain.setTargetAtTime(targetGain, now, 0.03);
+      this.rollFilter.frequency.setTargetAtTime(targetFreq, now, 0.03);
+    }
+
+    playWoodKnock(impactSpeed, normX) {
+      if (!this.ready || !this.ctx || !this.enabled) return;
+      const now = this.ctx.currentTime;
+      if (now - this.lastImpactTime < 0.042) return;
+      this.lastImpactTime = now;
+
+      const intensity = Math.min(1, Math.max(0.12, impactSpeed / 260));
+      const panVal = this.stereoEnabled ? Math.max(-0.85, Math.min(0.85, (normX - 0.5) * 1.6)) : 0;
+
+      const out = (typeof this.ctx.createStereoPanner === 'function')
+        ? this.ctx.createStereoPanner()
+        : this.master;
+      if (out.pan) {
+        out.pan.value = panVal;
+        out.connect(this.master);
+      }
+
+      // Woody dual-mode resonant thud (rosewood box body + steel click)
+      const osc1 = this.ctx.createOscillator();
+      const osc2 = this.ctx.createOscillator();
+      const g1 = this.ctx.createGain();
+      const g2 = this.ctx.createGain();
+
+      osc1.type = 'triangle';
+      osc1.frequency.setValueAtTime(215 + intensity * 95, now);
+      osc1.frequency.exponentialRampToValueAtTime(115, now + 0.075);
+
+      osc2.type = 'sine';
+      osc2.frequency.setValueAtTime(780 + intensity * 380, now);
+      osc2.frequency.exponentialRampToValueAtTime(340, now + 0.04);
+
+      g1.gain.setValueAtTime(intensity * 0.42, now);
+      g1.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
+
+      g2.gain.setValueAtTime(intensity * 0.16, now);
+      g2.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+
+      osc1.connect(g1); g1.connect(out);
+      osc2.connect(g2); g2.connect(out);
+
+      osc1.start(now); osc1.stop(now + 0.09);
+      osc2.start(now); osc2.stop(now + 0.05);
+    }
+
+    playHop() {
+      if (!this.ready || !this.ctx || !this.enabled) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(260, now);
+      osc.frequency.exponentialRampToValueAtTime(580, now + 0.11);
+      g.gain.setValueAtTime(0.22, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+      osc.connect(g); g.connect(this.master);
+      osc.start(now); osc.stop(now + 0.14);
+    }
+
+    playHoleDrop() {
+      if (!this.ready || !this.ctx || !this.enabled) return;
+      const now = this.ctx.currentTime;
+      [0, 0.11, 0.24].forEach((offset, idx) => {
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'triangle';
+        const base = 310 - idx * 85;
+        osc.frequency.setValueAtTime(base, now + offset);
+        osc.frequency.exponentialRampToValueAtTime(base * 0.55, now + offset + 0.11);
+        g.gain.setValueAtTime(0.32 - idx * 0.08, now + offset);
+        g.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.12);
+        osc.connect(g); g.connect(this.master);
+        osc.start(now + offset); osc.stop(now + offset + 0.13);
+      });
+    }
+
+    playVictory() {
+      if (!this.ready || !this.ctx || !this.enabled) return;
+      const now = this.ctx.currentTime;
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((freq, i) => {
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + i * 0.085);
+        g.gain.setValueAtTime(0.001, now + i * 0.085);
+        g.gain.linearRampToValueAtTime(0.22, now + i * 0.085 + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.085 + 0.45);
+        osc.connect(g); g.connect(this.master);
+        osc.start(now + i * 0.085); osc.stop(now + i * 0.085 + 0.48);
+      });
+    }
+  }
+
+  /* =========================================================================
+   * 3. HARDWARE CAPABILITIES & TELEMETRY MANAGER
+   * ========================================================================= */
+  const ua = navigator.userAgent || '';
+  const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const isAndroid = /Android/i.test(ua);
+  const isMobile = isIOS || isAndroid || navigator.maxTouchPoints > 1;
+  const isSecure = window.isSecureContext;
+
+  const hw = {
+    // User feature toggles
+    gyroOn: true,
+    parallaxOn: true,
+    hopOn: true,
+    hapticsOn: typeof navigator.vibrate === 'function',
+    audioOn: true,
+    stereoOn: true,
+    wakeLockOn: true,
+    compassLightOn: false,
+    micBlowOn: false,
+    camLightOn: false,
+
+    // Live runtime states: 'active' | 'idle' | 'denied' | 'unsupported'
+    status: {
+      gyro: ('DeviceOrientationEvent' in window) ? 'idle' : 'unsupported',
+      motion: ('DeviceMotionEvent' in window) ? 'idle' : 'unsupported',
+      vibrate: (typeof navigator.vibrate === 'function' && !isIOS) ? (isMobile ? 'active' : 'idle') : 'unsupported',
+      audio: (window.AudioContext || window.webkitAudioContext) ? 'idle' : 'unsupported',
+      wakeLock: ('wakeLock' in navigator) ? 'idle' : 'unsupported',
+      fullscreen: (document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen) ? 'idle' : 'unsupported',
+      compass: ('DeviceOrientationEvent' in window) ? 'idle' : 'unsupported',
+      mic: (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) ? 'idle' : 'unsupported',
+      ambient: ('AmbientLightSensor' in window || (navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) ? 'idle' : 'unsupported',
+      battery: (typeof navigator.getBattery === 'function') ? 'idle' : 'unsupported',
+    },
+
+    // Sensor readings
+    rawBeta: 0,
+    rawGamma: 0,
+    calBeta: 0,
+    calGamma: 0,
+    gyroReceived: false,
+    compassHeading: null,
+    accelZ: 0,
+    accelPeak: 0,
+    accelHistory: new Array(90).fill(0),
+    lastShakeCheck: 0,
+
+    // Mic blow
+    micStream: null,
+    micAnalyser: null,
+    micLevel: 0, // 0..1
+    micBlowStrength: 0, // 0..1
+
+    // Camera / Ambient light
+    ambientBrightness: 1.0, // 0.45 (dark room) .. 1.15 (bright room)
+    ambientLuxLabel: '未啟用',
+    camStream: null,
+    camTimer: null,
+    ambientSensorObj: null,
+
+    // WakeLock & Battery & FPS
+    wakeSentinel: null,
+    batteryText: '',
+    fps: 60,
+    sensitivity: 1.0,
+    lastHapticTime: 0,
+  };
+
+  function triggerHaptic(pattern) {
+    if (!hw.hapticsOn || hw.status.vibrate === 'unsupported') return;
+    const now = performance.now();
+    if (typeof pattern === 'number' && now - hw.lastHapticTime < 45) return;
+    hw.lastHapticTime = now;
+    try {
+      navigator.vibrate(pattern);
+    } catch (_) {}
+  }
+
+  /* =========================================================================
+   * 4. GAME STATE & RENDERER
+   * ========================================================================= */
+  const canvas = document.getElementById('game-canvas');
+  const ctx = canvas.getContext('2d');
+  const sound = new WoodSoundEngine();
+
+  // Procedural offscreen rosewood grain canvas (high-DPI cached)
+  let woodPatternCanvas = null;
+  function buildRosewoodTexture() {
+    const c = document.createElement('canvas');
+    c.width = BOARD_W * 2;
+    c.height = BOARD_H * 2;
+    const g = c.getContext('2d');
+    g.scale(2, 2);
+
+    // Rich crimson-rosewood vertical base gradient
+    const baseGrad = g.createLinearGradient(0, 0, BOARD_W, BOARD_H);
+    baseGrad.addColorStop(0, '#a81f15');
+    baseGrad.addColorStop(0.35, '#be281b');
+    baseGrad.addColorStop(0.7, '#991a12');
+    baseGrad.addColorStop(1, '#7c130c');
+    g.fillStyle = baseGrad;
+    g.fillRect(0, 0, BOARD_W, BOARD_H);
+
+    // Organic vertical rosewood grain planks & wavy fibers
+    for (let x = 0; x < BOARD_W; x += 1.4) {
+      const plankShift = Math.floor(x / 62) * 19.3;
+      const waveFreq = 0.012 + ((x * 13) % 7) * 0.0014;
+      const amp = 1.6 + Math.sin(x * 0.14 + plankShift) * 1.4;
+      const alpha = 0.06 + 0.11 * Math.abs(Math.sin(x * 0.23 + plankShift));
+      const isDark = Math.sin(x * 0.37 + plankShift) > -0.15;
+
+      g.beginPath();
+      g.moveTo(x, 0);
+      for (let y = 0; y <= BOARD_H; y += 16) {
+        const dx = Math.sin(y * waveFreq + plankShift) * amp + Math.cos(y * 0.032 + x * 0.07) * 0.7;
+        g.lineTo(x + dx, y);
+      }
+      g.strokeStyle = isDark
+        ? `rgba(48, 5, 3, ${alpha.toFixed(3)})`
+        : `rgba(235, 95, 62, ${(alpha * 0.65).toFixed(3)})`;
+      g.lineWidth = isDark ? 1.15 : 0.85;
+      g.stroke();
+    }
+
+    // Subtle darker wood knots / cathedral arches
+    for (let k = 0; k < 7; k++) {
+      const kx = 45 + (k * 53) % (BOARD_W - 90);
+      const ky = 65 + (k * 97) % (BOARD_H - 130);
+      for (let r = 1; r <= 5; r++) {
+        g.beginPath();
+        g.ellipse(kx, ky, r * 4.5, r * 26, 0.06 * (k % 2 ? 1 : -1), 0, Math.PI * 2);
+        g.strokeStyle = `rgba(54, 6, 3, ${(0.085 - r * 0.012).toFixed(3)})`;
+        g.lineWidth = 1.2;
+        g.stroke();
+      }
+    }
+
+    // Fine wood pore micro-specks
+    for (let i = 0; i < 650; i++) {
+      const px = (Math.sin(i * 12.9898) * 43758.5453) % 1;
+      const py = (Math.sin(i * 78.233) * 43758.5453) % 1;
+      const rx = Math.abs(px) * BOARD_W;
+      const ry = Math.abs(py) * BOARD_H;
+      g.fillStyle = 'rgba(40, 4, 2, 0.16)';
+      g.fillRect(rx, ry, 0.8, 5 + (i % 7));
+    }
+
+    // Subtle outer vignette inside board rim
+    const vig = g.createRadialGradient(BOARD_W * 0.5, BOARD_H * 0.48, 80, BOARD_W * 0.5, BOARD_H * 0.5, 350);
+    vig.addColorStop(0, 'rgba(255, 160, 120, 0.05)');
+    vig.addColorStop(0.75, 'rgba(30, 3, 2, 0.08)');
+    vig.addColorStop(1, 'rgba(20, 2, 1, 0.34)');
+    g.fillStyle = vig;
+    g.fillRect(0, 0, BOARD_W, BOARD_H);
+
+    woodPatternCanvas = c;
+  }
+
+  const game = {
+    levelIdx: 0,
+    started: false,
+    paused: false,
+    state: 'playing', // 'playing' | 'falling' | 'won'
+    elapsedMs: 0,
+    falls: 0,
+    ball: {
+      x: 42, y: 42,
+      vx: 0, vy: 0,
+      z: 0, vz: 0,
+      rotX: 0, rotY: 0,
+      lastHopTime: -9999,
+      fallHole: null,
+      fallProgress: 0,
+      winProgress: 0
+    },
+    // Effective tilt in degrees (-35 .. +35)
+    tiltX: 0,
+    tiltY: 0,
+    // Manual drag / keyboard fallback tilt
+    pointerActive: false,
+    pointerStartX: 0,
+    pointerStartY: 0,
+    manualTiltX: 0,
+    manualTiltY: 0,
+    keys: new Set(),
+    particles: [],
+    ripples: [],
+    lastTime: performance.now(),
+    fpsFrames: 0,
+    fpsLastMark: performance.now(),
+  };
+
+  function currentLevel() {
+    return LEVELS[game.levelIdx];
+  }
+
+  function loadLevel(idx, resetStats = true) {
+    game.levelIdx = (idx + LEVELS.length) % LEVELS.length;
+    const lv = currentLevel();
+    game.state = 'playing';
+    game.ball.x = lv.start.x;
+    game.ball.y = lv.start.y;
+    game.ball.vx = 0;
+    game.ball.vy = 0;
+    game.ball.z = 0;
+    game.ball.vz = 0;
+    game.ball.fallHole = null;
+    game.ball.fallProgress = 0;
+    game.ball.winProgress = 0;
+    game.particles.length = 0;
+    game.ripples.length = 0;
+    if (resetStats) {
+      game.elapsedMs = 0;
+      game.falls = 0;
+    }
+    document.getElementById('level-select').value = String(game.levelIdx);
+    document.getElementById('victory-overlay').classList.add('hidden');
+    updateHudStats();
+  }
+
+  function respawnBall() {
+    const lv = currentLevel();
+    game.state = 'playing';
+    game.ball.x = lv.start.x;
+    game.ball.y = lv.start.y;
+    game.ball.vx = 0;
+    game.ball.vy = 0;
+    game.ball.z = 0;
+    game.ball.vz = 0;
+    game.ball.fallHole = null;
+    game.ball.fallProgress = 0;
+  }
+
+  function triggerHop(source = 'button') {
+    if (!game.started || game.paused || game.state !== 'playing') return;
+    const now = performance.now();
+    if (now - game.ball.lastHopTime < 950 || game.ball.z > 0.5) return;
+    game.ball.lastHopTime = now;
+    game.ball.vz = 235;
+    game.ball.z = 0.6;
+    game.ripples.push({ x: game.ball.x, y: game.ball.y, r: BALL_R, maxR: 38, alpha: 0.85, color: '#ffd6a5' });
+    sound.playHop();
+    triggerHaptic(18);
+    if (source === 'accel') {
+      showToast('加速度計偵測輕彈 · 鋼珠微跳！');
+    }
+  }
+
+  function spawnImpactSparks(x, y, nx, ny, strength) {
+    const count = Math.min(8, Math.max(2, Math.floor(strength * 7)));
+    for (let i = 0; i < count; i++) {
+      const ang = Math.atan2(ny, nx) + (Math.random() - 0.5) * 1.4;
+      const spd = 35 + Math.random() * 95 * strength;
+      game.particles.push({
+        x, y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd,
+        life: 0.25 + Math.random() * 0.2,
+        maxLife: 0.45,
+        size: 1.5 + Math.random() * 1.8,
+        color: '#ffe0ba'
+      });
+    }
+  }
+
+  function spawnVictoryBurst(x, y) {
+    for (let i = 0; i < 34; i++) {
+      const ang = (Math.PI * 2 * i) / 34 + Math.random() * 0.2;
+      const spd = 55 + Math.random() * 140;
+      game.particles.push({
+        x, y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd,
+        life: 0.65 + Math.random() * 0.45,
+        maxLife: 1.1,
+        size: 2 + Math.random() * 3,
+        color: i % 2 === 0 ? '#ffb86b' : '#fff2dc'
+      });
+    }
+  }
+
+  /* =========================================================================
+   * 5. SUB-STEPPED PHYSICS ENGINE
+   * ========================================================================= */
+  function updateTiltInput(dt) {
+    // Keyboard directional tilt (desktop convenience)
+    let kbX = 0, kbY = 0;
+    if (game.keys.has('ArrowLeft') || game.keys.has('KeyA')) kbX -= 22;
+    if (game.keys.has('ArrowRight') || game.keys.has('KeyD')) kbX += 22;
+    if (game.keys.has('ArrowUp') || game.keys.has('KeyW')) kbY -= 22;
+    if (game.keys.has('ArrowDown') || game.keys.has('KeyS')) kbY += 22;
+
+    let targetX = 0;
+    let targetY = 0;
+
+    if (hw.gyroOn && hw.gyroReceived && !game.pointerActive && kbX === 0 && kbY === 0) {
+      // Adjust for screen orientation angle
+      const angle = (screen.orientation && typeof screen.orientation.angle === 'number')
+        ? screen.orientation.angle
+        : (typeof window.orientation === 'number' ? window.orientation : 0);
+
+      let dx = hw.rawGamma - hw.calGamma;
+      let dy = hw.rawBeta - hw.calBeta;
+
+      if (angle === 90) {
+        [dx, dy] = [dy, -dx];
+      } else if (angle === -90 || angle === 270) {
+        [dx, dy] = [-dy, dx];
+      } else if (angle === 180) {
+        [dx, dy] = [-dx, -dy];
+      }
+
+      // Soft deadzone for steady horizontal resting
+      const dz = 0.65;
+      dx = Math.abs(dx) < dz ? 0 : dx - Math.sign(dx) * dz;
+      dy = Math.abs(dy) < dz ? 0 : dy - Math.sign(dy) * dz;
+
+      targetX = Math.max(-35, Math.min(35, dx * hw.sensitivity));
+      targetY = Math.max(-35, Math.min(35, dy * hw.sensitivity));
+    } else if (game.pointerActive) {
+      targetX = game.manualTiltX;
+      targetY = game.manualTiltY;
+    } else if (kbX !== 0 || kbY !== 0) {
+      targetX = kbX * hw.sensitivity;
+      targetY = kbY * hw.sensitivity;
+    } else {
+      // Gentle decay back to flat when manual input released
+      targetX = 0;
+      targetY = 0;
+    }
+
+    const smooth = 1 - Math.exp(-16 * dt);
+    game.tiltX += (targetX - game.tiltX) * smooth;
+    game.tiltY += (targetY - game.tiltY) * smooth;
+  }
+
+  function stepPhysics(dt) {
+    if (!game.started || game.paused) {
+      sound.updateRoll(0, 0.5, true);
+      return;
+    }
+
+    updateTiltInput(dt);
+    const lv = currentLevel();
+    const b = game.ball;
+
+    // Update particles & ripples
+    for (let i = game.particles.length - 1; i >= 0; i--) {
+      const p = game.particles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vx *= 0.94;
+      p.vy *= 0.94;
+      p.life -= dt;
+      if (p.life <= 0) game.particles.splice(i, 1);
+    }
+    for (let i = game.ripples.length - 1; i >= 0; i--) {
+      const rp = game.ripples[i];
+      rp.r += (rp.maxR - rp.r) * Math.min(1, dt * 8);
+      rp.alpha -= dt * 2.1;
+      if (rp.alpha <= 0) game.ripples.splice(i, 1);
+    }
+
+    if (game.state === 'falling') {
+      b.fallProgress += dt / 0.46;
+      const hole = b.fallHole;
+      b.x += (hole.x - b.x) * Math.min(1, dt * 15);
+      b.y += (hole.y - b.y) * Math.min(1, dt * 15);
+      sound.updateRoll(0, b.x / BOARD_W, true);
+      if (b.fallProgress >= 1) {
+        respawnBall();
+      }
+      return;
+    }
+
+    if (game.state === 'won') {
+      b.winProgress = Math.min(1, b.winProgress + dt * 2.6);
+      b.x += (lv.goal.x - b.x) * Math.min(1, dt * 12);
+      b.y += (lv.goal.y - b.y) * Math.min(1, dt * 12);
+      sound.updateRoll(0, b.x / BOARD_W, true);
+      return;
+    }
+
+    // Active play timer
+    game.elapsedMs += dt * 1000;
+
+    // Mic Blow Gust (pushes upward from phone bottom microphone + visual air streams!)
+    let windAy = 0;
+    if (hw.micBlowOn && hw.micBlowStrength > 0.08) {
+      windAy = -hw.micBlowStrength * 760;
+      if (Math.random() < hw.micBlowStrength * 0.85) {
+        game.particles.push({
+          x: BORDER + Math.random() * (BOARD_W - BORDER * 2),
+          y: BOARD_H - BORDER - 8,
+          vx: (Math.random() - 0.5) * 28,
+          vy: -190 - Math.random() * 190 * hw.micBlowStrength,
+          life: 0.45,
+          maxLife: 0.45,
+          size: 1.8,
+          color: 'rgba(255, 240, 225, 0.7)'
+        });
+      }
+    }
+
+    // Sub-stepped integration (4 steps/frame prevents any wall tunneling)
+    const SUB = 4;
+    const sdt = dt / SUB;
+    const gravityScale = 24.5; // px/s^2 per degree
+
+    for (let s = 0; s < SUB; s++) {
+      // Z-axis Hop physics
+      if (b.z > 0 || b.vz !== 0) {
+        b.vz -= 780 * sdt;
+        b.z += b.vz * sdt;
+        if (b.z <= 0) {
+          b.z = 0;
+          if (Math.abs(b.vz) > 65) {
+            sound.playWoodKnock(Math.abs(b.vz) * 0.65, b.x / BOARD_W);
+            triggerHaptic(10);
+            b.vz = -b.vz * 0.25;
+          } else {
+            b.vz = 0;
+          }
+        }
+      }
+
+      // Apply gravity from tilt + mic wind
+      const ax = Math.sin((game.tiltX * Math.PI) / 180) * gravityScale * 57.2958;
+      const ay = Math.sin((game.tiltY * Math.PI) / 180) * gravityScale * 57.2958 + windAy;
+
+      b.vx += ax * sdt;
+      b.vy += ay * sdt;
+
+      // Rolling friction (subtle on lacquered wood)
+      const drag = Math.exp((b.z > 1 ? -0.35 : -0.92) * sdt);
+      b.vx *= drag;
+      b.vy *= drag;
+
+      // Clamp max velocity
+      const spd = Math.hypot(b.vx, b.vy);
+      if (spd > 440) {
+        b.vx = (b.vx / spd) * 440;
+        b.vy = (b.vy / spd) * 440;
+      }
+
+      b.x += b.vx * sdt;
+      b.y += b.vy * sdt;
+      b.rotX += b.vx * sdt / BALL_R;
+      b.rotY += b.vy * sdt / BALL_R;
+
+      // Outer wooden border collisions
+      const minX = BORDER + BALL_R;
+      const maxX = BOARD_W - BORDER - BALL_R;
+      const minY = BORDER + BALL_R;
+      const maxY = BOARD_H - BORDER - BALL_R;
+      const bounce = 0.34;
+
+      if (b.x < minX) {
+        const imp = Math.abs(b.vx);
+        b.x = minX; b.vx = Math.abs(b.vx) * bounce;
+        onWallHit(b.x - BALL_R, b.y, 1, 0, imp);
+      } else if (b.x > maxX) {
+        const imp = Math.abs(b.vx);
+        b.x = maxX; b.vx = -Math.abs(b.vx) * bounce;
+        onWallHit(b.x + BALL_R, b.y, -1, 0, imp);
+      }
+      if (b.y < minY) {
+        const imp = Math.abs(b.vy);
+        b.y = minY; b.vy = Math.abs(b.vy) * bounce;
+        onWallHit(b.x, b.y - BALL_R, 0, 1, imp);
+      } else if (b.y > maxY) {
+        const imp = Math.abs(b.vy);
+        b.y = maxY; b.vy = -Math.abs(b.vy) * bounce;
+        onWallHit(b.x, b.y + BALL_R, 0, -1, imp);
+      }
+
+      // Internal maze walls (Circle vs AABB)
+      for (let i = 0; i < lv.walls.length; i++) {
+        const w = lv.walls[i];
+        const closestX = Math.max(w.x, Math.min(b.x, w.x + w.w));
+        const closestY = Math.max(w.y, Math.min(b.y, w.y + w.h));
+        const dx = b.x - closestX;
+        const dy = b.y - closestY;
+        const distSq = dx * dx + dy * dy;
+
+        if (distSq < BALL_R * BALL_R) {
+          let dist = Math.sqrt(distSq);
+          let nx, ny;
+          if (dist > 0.0001) {
+            nx = dx / dist;
+            ny = dy / dist;
+          } else {
+            // Fallback push out to nearest face
+            const dl = b.x - w.x, dr = (w.x + w.w) - b.x;
+            const dt2 = b.y - w.y, db = (w.y + w.h) - b.y;
+            const m = Math.min(dl, dr, dt2, db);
+            if (m === dl) { nx = -1; ny = 0; dist = 0; }
+            else if (m === dr) { nx = 1; ny = 0; dist = 0; }
+            else if (m === dt2) { nx = 0; ny = -1; dist = 0; }
+            else { nx = 0; ny = 1; dist = 0; }
+          }
+
+          const overlap = BALL_R - dist;
+          b.x += nx * overlap;
+          b.y += ny * overlap;
+
+          const vn = b.vx * nx + b.vy * ny;
+          if (vn < 0) {
+            const imp = -vn;
+            b.vx -= (1 + bounce) * vn * nx;
+            b.vy -= (1 + bounce) * vn * ny;
+            // Slight wall sliding friction
+            b.vx *= 0.985;
+            b.vy *= 0.985;
+            onWallHit(closestX, closestY, nx, ny, imp);
+          }
+        }
+      }
+
+      // Goal magnetic capture (only when on board)
+      if (b.z < 5) {
+        const gdx = lv.goal.x - b.x;
+        const gdy = lv.goal.y - b.y;
+        const gDist = Math.hypot(gdx, gdy);
+        if (gDist < GOAL_R * 1.15) {
+          b.vx += (gdx / Math.max(1, gDist)) * 220 * sdt;
+          b.vy += (gdy / Math.max(1, gDist)) * 220 * sdt;
+        }
+        if (gDist < GOAL_R * 0.68) {
+          onLevelWon();
+          return;
+        }
+      }
+
+      // Pitfall holes (bevel rim tug + fall drop; skipped while airborne above Z=4.5!)
+      if (b.z < 4.5) {
+        for (let i = 0; i < lv.holes.length; i++) {
+          const h = lv.holes[i];
+          const hdx = h.x - b.x;
+          const hdy = h.y - b.y;
+          const hDist = Math.hypot(hdx, hdy);
+          if (hDist < HOLE_R * 1.18) {
+            // Subtle beveled rim gravity tug
+            const pull = (1 - hDist / (HOLE_R * 1.18)) * 380;
+            b.vx += (hdx / Math.max(1, hDist)) * pull * sdt;
+            b.vy += (hdy / Math.max(1, hDist)) * pull * sdt;
+          }
+          if (hDist < HOLE_R * 0.62) {
+            game.state = 'falling';
+            game.falls += 1;
+            b.fallHole = h;
+            b.fallProgress = 0;
+            sound.playHoleDrop();
+            triggerHaptic([24, 34, 62]);
+            updateHudStats();
+            return;
+          }
+        }
+      }
+    }
+
+    // Update continuous wood-rolling stereo sound
+    sound.updateRoll(Math.hypot(b.vx, b.vy), b.x / BOARD_W, b.z > 1.2);
+  }
+
+  function onWallHit(cx, cy, nx, ny, impactSpeed) {
+    if (impactSpeed < 24) return;
+    sound.playWoodKnock(impactSpeed, cx / BOARD_W);
+    const norm = Math.min(1, impactSpeed / 240);
+    if (impactSpeed > 42) {
+      triggerHaptic(Math.round(8 + norm * 24));
+      spawnImpactSparks(cx, cy, nx, ny, norm);
+    }
+  }
+
+  function onLevelWon() {
+    const lv = currentLevel();
+    game.state = 'won';
+    game.ball.winProgress = 0;
+    sound.playVictory();
+    triggerHaptic([20, 40, 20, 40, 85]);
+    spawnVictoryBurst(lv.goal.x, lv.goal.y);
+
+    // Save personal best
+    const key = `rosewood_lab_best_${lv.id}`;
+    const prev = parseFloat(localStorage.getItem(key) || '0');
+    const sec = game.elapsedMs / 1000;
+    const isBest = !prev || sec < prev;
+    if (isBest) {
+      localStorage.setItem(key, sec.toFixed(2));
+    }
+    const bestVal = isBest ? sec : prev;
+
+    setTimeout(() => {
+      document.getElementById('victory-title').textContent = `${lv.name} 完成！`;
+      document.getElementById('victory-sub').textContent = isBest
+        ? '刷新本關個人最佳紀錄！'
+        : '鋼珠已精準落入紅木終點槽。';
+      document.getElementById('v-time').textContent = formatTime(game.elapsedMs);
+      document.getElementById('v-best').textContent = formatTime(bestVal * 1000);
+      document.getElementById('v-falls').textContent = String(game.falls);
+      document.getElementById('btn-next-level').textContent =
+        game.levelIdx < LEVELS.length - 1 ? '挑戰下一關' : '回到第一關';
+      document.getElementById('victory-overlay').classList.remove('hidden');
+    }, 480);
+  }
+
+  /* =========================================================================
+   * 6. 2.5D REALISTIC ROSEWOOD CANVAS RENDERER
+   * ========================================================================= */
+  function render(now) {
+    const lv = currentLevel();
+    const b = game.ball;
+
+    ctx.save();
+
+    // 1. Draw cached crimson rosewood base texture
+    ctx.drawImage(woodPatternCanvas, 0, 0, BOARD_W, BOARD_H);
+
+    // Compute dynamic lighting vector & 2.5D wall extrusion shift
+    let lightX = 0.55;
+    let lightY = 0.68;
+    if (hw.compassLightOn && hw.compassHeading !== null) {
+      const rad = (hw.compassHeading * Math.PI) / 180;
+      lightX = Math.sin(rad) * 0.95;
+      lightY = -Math.cos(rad) * 0.95;
+    } else if (hw.parallaxOn) {
+      lightX = 0.45 - game.tiltX * 0.018;
+      lightY = 0.62 - game.tiltY * 0.018;
+    }
+
+    // Specular lacquer wood sheen gliding across board with tilt / compass
+    const sheenX = BOARD_W * (0.5 - lightX * 0.35);
+    const sheenY = BOARD_H * (0.45 - lightY * 0.3);
+    const sheen = ctx.createRadialGradient(sheenX, sheenY, 15, sheenX, sheenY, 270);
+    sheen.addColorStop(0, `rgba(255, 195, 165, ${(0.20 * hw.ambientBrightness).toFixed(3)})`);
+    sheen.addColorStop(0.55, `rgba(255, 130, 95, ${(0.06 * hw.ambientBrightness).toFixed(3)})`);
+    sheen.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = sheen;
+    ctx.fillRect(0, 0, BOARD_W, BOARD_H);
+
+    // Subtle compass north indicator etched into top-right wood when Compass Light is ON
+    if (hw.compassLightOn && hw.compassHeading !== null) {
+      ctx.save();
+      ctx.translate(BOARD_W - 38, 38);
+      ctx.rotate((-hw.compassHeading * Math.PI) / 180);
+      ctx.strokeStyle = 'rgba(255, 214, 165, 0.42)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, 14, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = '#ff9d4d';
+      ctx.beginPath();
+      ctx.moveTo(0, -11);
+      ctx.lineTo(4, -2);
+      ctx.lineTo(-4, -2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 2. Drilled pitfall holes (with depth wall & light-reactive chamfer rim)
+    for (let i = 0; i < lv.holes.length; i++) {
+      const h = lv.holes[i];
+      // Outer bright chamfer catchlight on side opposite light
+      const rimGrad = ctx.createLinearGradient(
+        h.x - lightX * HOLE_R, h.y - lightY * HOLE_R,
+        h.x + lightX * HOLE_R, h.y + lightY * HOLE_R
+      );
+      rimGrad.addColorStop(0, 'rgba(40, 4, 2, 0.85)');
+      rimGrad.addColorStop(0.55, 'rgba(130, 26, 16, 0.35)');
+      rimGrad.addColorStop(1, 'rgba(255, 160, 125, 0.55)');
+
+      ctx.beginPath();
+      ctx.arc(h.x, h.y, HOLE_R + 1.8, 0, Math.PI * 2);
+      ctx.fillStyle = rimGrad;
+      ctx.fill();
+
+      // Deep dark hole interior
+      const abyss = ctx.createRadialGradient(
+        h.x + lightX * 4, h.y + lightY * 4, 2,
+        h.x, h.y, HOLE_R
+      );
+      abyss.addColorStop(0, '#090101');
+      abyss.addColorStop(0.7, '#1a0403');
+      abyss.addColorStop(1, '#3b0a06');
+      ctx.beginPath();
+      ctx.arc(h.x, h.y, HOLE_R, 0, Math.PI * 2);
+      ctx.fillStyle = abyss;
+      ctx.fill();
+
+      // Subtle inner wood wall depth shadow
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(h.x, h.y, HOLE_R, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.beginPath();
+      ctx.arc(h.x + lightX * 3.8, h.y + lightY * 3.8, HOLE_R, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(4, 0, 0, 0.78)';
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 3. Start marker (subtle engraved ring on wood)
+    ctx.beginPath();
+    ctx.arc(lv.start.x, lv.start.y, 13, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(255, 220, 195, 0.28)';
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash([4, 3]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // 4. Glowing Amber/Orange Goal Pad (faithful to reference screenshot!)
+    const pulse = 0.5 + 0.5 * Math.sin(now * 0.0045);
+    const glowBoost = 1 + (1 - hw.ambientBrightness) * 0.7; // glows brighter in dark room!
+    const goalHalo = ctx.createRadialGradient(
+      lv.goal.x, lv.goal.y, GOAL_R * 0.4,
+      lv.goal.x, lv.goal.y, GOAL_R * (1.7 + pulse * 0.35)
+    );
+    goalHalo.addColorStop(0, `rgba(255, 168, 86, ${(0.55 * glowBoost).toFixed(3)})`);
+    goalHalo.addColorStop(0.55, `rgba(240, 108, 42, ${(0.22 * glowBoost).toFixed(3)})`);
+    goalHalo.addColorStop(1, 'rgba(240, 108, 42, 0)');
+    ctx.fillStyle = goalHalo;
+    ctx.beginPath();
+    ctx.arc(lv.goal.x, lv.goal.y, GOAL_R * 2.1, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Goal recessed orange disc + bright ring
+    const goalFill = ctx.createRadialGradient(
+      lv.goal.x - 3, lv.goal.y - 3, 2,
+      lv.goal.x, lv.goal.y, GOAL_R
+    );
+    goalFill.addColorStop(0, '#ffae63');
+    goalFill.addColorStop(0.65, '#e87234');
+    goalFill.addColorStop(1, '#9c3412');
+    ctx.beginPath();
+    ctx.arc(lv.goal.x, lv.goal.y, GOAL_R - 1.5, 0, Math.PI * 2);
+    ctx.fillStyle = goalFill;
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(lv.goal.x, lv.goal.y, GOAL_R - 1, 0, Math.PI * 2);
+    ctx.strokeStyle = `rgba(255, 224, 180, ${(0.75 + pulse * 0.25).toFixed(3)})`;
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
+
+    // 5. Ripples (Hop shockwaves)
+    for (let i = 0; i < game.ripples.length; i++) {
+      const rp = game.ripples[i];
+      ctx.beginPath();
+      ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(255, 214, 165, ${Math.max(0, rp.alpha).toFixed(3)})`;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+    // 6. 2.5D Extruded Wooden Walls (Shadows -> Extruded Sides -> Lit Top Caps)
+    // Parallax eye offset gives genuine 3D box depth as you tilt the phone!
+    const eyeX = hw.parallaxOn ? (BOARD_W * 0.5 + game.tiltX * 3.6) : BOARD_W * 0.5;
+    const eyeY = hw.parallaxOn ? (BOARD_H * 0.5 + game.tiltY * 3.6) : BOARD_H * 0.5;
+    const wallHeightFactor = 0.044;
+    const shadowOffX = lightX * 9.5;
+    const shadowOffY = lightY * 9.5;
+
+    // Pass A: Soft directional cast shadows on the rosewood board
+    ctx.fillStyle = 'rgba(26, 3, 2, 0.46)';
+    for (let i = 0; i < lv.walls.length; i++) {
+      const w = lv.walls[i];
+      ctx.beginPath();
+      ctx.roundRect(w.x + shadowOffX, w.y + shadowOffY, w.w, w.h, 2.5);
+      ctx.fill();
+    }
+
+    // Pass B: Draw ball BEFORE wall top-caps only if falling, otherwise normal order
+    const drawBallNow = (b.z < 12);
+    if (drawBallNow) drawSteelBall(b, lightX, lightY);
+
+    // Pass C: Extruded 3D side faces + warm coral-rosewood top caps
+    for (let i = 0; i < lv.walls.length; i++) {
+      const w = lv.walls[i];
+      const wcx = w.x + w.w * 0.5;
+      const wcy = w.y + w.h * 0.5;
+      const tx = Math.max(-7, Math.min(7, (wcx - eyeX) * wallHeightFactor));
+      const ty = Math.max(-7, Math.min(7, (wcy - eyeY) * wallHeightFactor));
+
+      const x0 = w.x, y0 = w.y, x1 = w.x + w.w, y1 = w.y + w.h;
+      const tx0 = x0 + tx, ty0 = y0 + ty, tx1 = x1 + tx, ty1 = y1 + ty;
+
+      // Extruded side polygons
+      // Bottom side
+      if (ty < 0) {
+        ctx.fillStyle = '#5c100b';
+        ctx.beginPath();
+        ctx.moveTo(x0, y1); ctx.lineTo(x1, y1); ctx.lineTo(tx1, ty1); ctx.lineTo(tx0, ty1);
+        ctx.closePath(); ctx.fill();
+      }
+      // Top side
+      if (ty > 0) {
+        ctx.fillStyle = '#a42f22';
+        ctx.beginPath();
+        ctx.moveTo(x0, y0); ctx.lineTo(x1, y0); ctx.lineTo(tx1, ty0); ctx.lineTo(tx0, ty0);
+        ctx.closePath(); ctx.fill();
+      }
+      // Right side
+      if (tx < 0) {
+        ctx.fillStyle = '#6d130d';
+        ctx.beginPath();
+        ctx.moveTo(x1, y0); ctx.lineTo(x1, y1); ctx.lineTo(tx1, ty1); ctx.lineTo(tx1, ty0);
+        ctx.closePath(); ctx.fill();
+      }
+      // Left side
+      if (tx > 0) {
+        ctx.fillStyle = '#ba3b2c';
+        ctx.beginPath();
+        ctx.moveTo(x0, y0); ctx.lineTo(x0, y1); ctx.lineTo(tx0, ty1); ctx.lineTo(tx0, ty0);
+        ctx.closePath(); ctx.fill();
+      }
+
+      // Wall Top Cap (matches warm coral-terracotta wooden strips in screenshot!)
+      const topGrad = ctx.createLinearGradient(tx0, ty0, tx1, ty1);
+      topGrad.addColorStop(0, '#f0826b');
+      topGrad.addColorStop(0.5, '#df634d');
+      topGrad.addColorStop(1, '#c44634');
+      ctx.fillStyle = topGrad;
+      ctx.beginPath();
+      ctx.roundRect(tx0, ty0, w.w, w.h, 2);
+      ctx.fill();
+
+      // Crisp specular top bevel
+      ctx.strokeStyle = 'rgba(255, 224, 206, 0.42)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(tx0 + 1, ty1 - 1);
+      ctx.lineTo(tx0 + 1, ty0 + 1);
+      ctx.lineTo(tx1 - 1, ty0 + 1);
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(65, 8, 5, 0.42)';
+      ctx.beginPath();
+      ctx.moveTo(tx1 - 0.5, ty0 + 1);
+      ctx.lineTo(tx1 - 0.5, ty1 - 0.5);
+      ctx.lineTo(tx0 + 1, ty1 - 0.5);
+      ctx.stroke();
+    }
+
+    // If ball is hopping high, draw it above wall caps!
+    if (!drawBallNow) drawSteelBall(b, lightX, lightY);
+
+    // 7. Outer Solid Rosewood Frame Border (mitered 3D lip)
+    drawOuterFrame();
+
+    // 8. Particles (impact sparks, wind streaks, victory confetti)
+    for (let i = 0; i < game.particles.length; i++) {
+      const p = game.particles[i];
+      const a = Math.max(0, p.life / p.maxLife);
+      ctx.globalAlpha = a;
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // 9. Ambient Light Room Adaptation Filter (when Front Camera / Ambient Light enabled)
+    if (hw.camLightOn && hw.ambientBrightness < 0.96) {
+      const darkAlpha = Math.max(0, Math.min(0.45, (1 - hw.ambientBrightness) * 0.72));
+      ctx.fillStyle = `rgba(12, 3, 2, ${darkAlpha.toFixed(3)})`;
+      ctx.fillRect(0, 0, BOARD_W, BOARD_H);
+    }
+
+    // 10. Manual touch drag visual cue (when dragging on desktop/touch fallback)
+    if (game.pointerActive) {
+      const cx0 = BOARD_W / 2, cy0 = BOARD_H / 2;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255, 214, 165, 0.35)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(cx0, cy0);
+      ctx.lineTo(cx0 + game.tiltX * 2.2, cy0 + game.tiltY * 2.2);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(255, 157, 77, 0.75)';
+      ctx.beginPath();
+      ctx.arc(cx0 + game.tiltX * 2.2, cy0 + game.tiltY * 2.2, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  function drawSteelBall(b, lightX, lightY) {
+    let scale = 1 + b.z * 0.015;
+    let alpha = 1;
+    if (game.state === 'falling') {
+      scale = Math.max(0.28, 1 - b.fallProgress * 0.72);
+      alpha = Math.max(0, 1 - b.fallProgress * 0.95);
+    }
+
+    const r = BALL_R * scale;
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+
+    // Directional cast shadow (detaches as ball hops into Z)
+    if (game.state !== 'falling') {
+      const shDist = 4.2 + b.z * 0.45;
+      const shR = BALL_R * (1.02 + b.z * 0.012);
+      const shGrad = ctx.createRadialGradient(
+        b.x + lightX * shDist, b.y + lightY * shDist, 2,
+        b.x + lightX * shDist, b.y + lightY * shDist, shR * 1.25
+      );
+      shGrad.addColorStop(0, `rgba(18, 2, 1, ${(0.62 / (1 + b.z * 0.04)).toFixed(3)})`);
+      shGrad.addColorStop(1, 'rgba(18, 2, 1, 0)');
+      ctx.fillStyle = shGrad;
+      ctx.beginPath();
+      ctx.arc(b.x + lightX * shDist, b.y + lightY * shDist, shR * 1.25, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Main brushed chrome steel marble gradient
+    const hx = b.x - lightX * r * 0.42;
+    const hy = b.y - lightY * r * 0.42;
+    const ballGrad = ctx.createRadialGradient(hx, hy, r * 0.08, b.x, b.y, r);
+    ballGrad.addColorStop(0, '#ffffff');
+    ballGrad.addColorStop(0.24, '#e5ebf2');
+    ballGrad.addColorStop(0.55, '#929eab');
+    ballGrad.addColorStop(0.84, '#434b57');
+    ballGrad.addColorStop(1, '#1d2229');
+
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, r, 0, Math.PI * 2);
+    ctx.fillStyle = ballGrad;
+    ctx.fill();
+
+    // Warm red rosewood environment bounce reflection on lower edge of steel sphere
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, r, 0, Math.PI * 2);
+    ctx.clip();
+
+    const bounceGrad = ctx.createRadialGradient(
+      b.x + lightX * r * 0.65, b.y + lightY * r * 0.65, 1,
+      b.x + lightX * r * 0.5, b.y + lightY * r * 0.5, r * 0.9
+    );
+    bounceGrad.addColorStop(0, 'rgba(215, 65, 42, 0.46)');
+    bounceGrad.addColorStop(1, 'rgba(215, 65, 42, 0)');
+    ctx.fillStyle = bounceGrad;
+    ctx.fillRect(b.x - r, b.y - r, r * 2, r * 2);
+
+    // Subtle rolling metallic micro-mark so rotation is visually perceptible
+    const mx = b.x + Math.sin(b.rotX) * r * 0.48;
+    const my = b.y + Math.sin(b.rotY) * r * 0.48;
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+    ctx.beginPath();
+    ctx.arc(mx, my, r * 0.24, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Crisp pinpoint specular catchlight
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+    ctx.beginPath();
+    ctx.ellipse(hx, hy, r * 0.26, r * 0.17, -0.55, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+    ctx.restore();
+  }
+
+  function drawOuterFrame() {
+    // Inner frame drop shadow on playfield
+    ctx.strokeStyle = 'rgba(28, 3, 2, 0.58)';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(BORDER + 1.5, BORDER + 1.5, BOARD_W - BORDER * 2 - 3, BOARD_H - BORDER * 2 - 3);
+
+    // Top, Bottom, Left, Right rosewood frame bars
+    const fgTop = ctx.createLinearGradient(0, 0, 0, BORDER);
+    fgTop.addColorStop(0, '#c84b36'); fgTop.addColorStop(1, '#7a150e');
+    ctx.fillStyle = fgTop;
+    ctx.fillRect(0, 0, BOARD_W, BORDER);
+
+    const fgBot = ctx.createLinearGradient(0, BOARD_H - BORDER, 0, BOARD_H);
+    fgBot.addColorStop(0, '#e36952'); fgBot.addColorStop(1, '#63100a');
+    ctx.fillStyle = fgBot;
+    ctx.fillRect(0, BOARD_H - BORDER, BOARD_W, BORDER);
+
+    const fgLeft = ctx.createLinearGradient(0, 0, BORDER, 0);
+    fgLeft.addColorStop(0, '#be4330'); fgLeft.addColorStop(1, '#7a150e');
+    ctx.fillStyle = fgLeft;
+    ctx.fillRect(0, BORDER, BORDER, BOARD_H - BORDER * 2);
+
+    const fgRight = ctx.createLinearGradient(BOARD_W - BORDER, 0, BOARD_W, 0);
+    fgRight.addColorStop(0, '#e06750'); fgRight.addColorStop(1, '#63100a');
+    ctx.fillStyle = fgRight;
+    ctx.fillRect(BOARD_W - BORDER, BORDER, BORDER, BOARD_H - BORDER * 2);
+
+    // Subtle inner highlight rim
+    ctx.strokeStyle = 'rgba(255, 212, 190, 0.35)';
+    ctx.lineWidth = 1.2;
+    ctx.strokeRect(BORDER - 0.5, BORDER - 0.5, BOARD_W - BORDER * 2 + 1, BOARD_H - BORDER * 2 + 1);
+  }
+
+  /* =========================================================================
+   * 7. MOBILE HARDWARE INTEGRATIONS (GYRO, MOTION, WAKELOCK, MIC, CAM, ETC.)
+   * ========================================================================= */
+  function handleOrientation(e) {
+    if (typeof e.beta === 'number' && typeof e.gamma === 'number') {
+      if (!hw.gyroReceived) {
+        hw.gyroReceived = true;
+        hw.calBeta = e.beta;
+        hw.calGamma = e.gamma;
+        hw.status.gyro = 'active';
+        updateHardwareUI();
+      }
+      hw.rawBeta = e.beta;
+      hw.rawGamma = e.gamma;
+    }
+
+    // Compass heading (iOS webkitCompassHeading or Android absolute alpha)
+    if (typeof e.webkitCompassHeading === 'number' && !Number.isNaN(e.webkitCompassHeading)) {
+      hw.compassHeading = e.webkitCompassHeading;
+      if (hw.status.compass === 'idle') {
+        hw.status.compass = 'active';
+        updateHardwareUI();
+      }
+    } else if (e.absolute && typeof e.alpha === 'number') {
+      hw.compassHeading = (360 - e.alpha) % 360;
+      if (hw.status.compass === 'idle') {
+        hw.status.compass = 'active';
+        updateHardwareUI();
+      }
+    }
+  }
+
+  function handleMotion(e) {
+    const acc = e.acceleration;
+    const accG = e.accelerationIncludingGravity;
+    let zLin = 0;
+    let totalLin = 0;
+
+    if (acc && typeof acc.z === 'number' && (acc.x !== null || acc.y !== null || acc.z !== null)) {
+      zLin = acc.z;
+      totalLin = Math.hypot(acc.x || 0, acc.y || 0, acc.z || 0);
+      if (hw.status.motion !== 'active') {
+        hw.status.motion = 'active';
+        updateHardwareUI();
+      }
+    } else if (accG && typeof accG.z === 'number') {
+      // Fallback high-pass estimate when linear acceleration isn't separated
+      zLin = accG.z - 9.81;
+      totalLin = Math.abs(Math.hypot(accG.x || 0, accG.y || 0, accG.z || 0) - 9.81);
+      if (hw.status.motion !== 'active') {
+        hw.status.motion = 'active';
+        updateHardwareUI();
+      }
+    } else {
+      return;
+    }
+
+    const gVal = zLin / 9.81;
+    hw.accelZ = gVal;
+    hw.accelHistory.push(gVal);
+    if (hw.accelHistory.length > 90) hw.accelHistory.shift();
+    hw.accelPeak = Math.max(Math.abs(gVal), hw.accelPeak * 0.94);
+
+    // Z-axis Tap/Flick -> Ball Micro-Hop!
+    if (hw.hopOn && Math.abs(zLin) > 10.5 && totalLin < 24) {
+      triggerHop('accel');
+    }
+
+    // Hard shake (> 27 m/s^2) -> Quick Restart Level
+    const now = performance.now();
+    if (totalLin > 28 && now - hw.lastShakeCheck > 1600 && game.started && !game.paused) {
+      hw.lastShakeCheck = now;
+      loadLevel(game.levelIdx, true);
+      triggerHaptic([30, 30, 30]);
+      showToast('偵測劇烈搖晃 · 已重新開始本關');
+    }
+  }
+
+  let orientationBound = false;
+  async function requestMotionAndGyro() {
+    if (!('DeviceOrientationEvent' in window)) {
+      hw.status.gyro = 'unsupported';
+      hw.status.motion = 'unsupported';
+      updateHardwareUI();
+      return false;
+    }
+    try {
+      if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+        const res = await DeviceOrientationEvent.requestPermission();
+        if (res !== 'granted') {
+          hw.status.gyro = 'denied';
+          updateHardwareUI();
+          showToast('陀螺儀權限未允許，已切換觸控拖曳模式');
+          return false;
+        }
+      }
+      if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+        try {
+          const mRes = await DeviceMotionEvent.requestPermission();
+          if (mRes !== 'granted') hw.status.motion = 'denied';
+        } catch (_) {}
+      }
+
+      if (!orientationBound) {
+        orientationBound = true;
+        window.addEventListener('deviceorientation', handleOrientation, true);
+        window.addEventListener('deviceorientationabsolute', handleOrientation, true);
+        window.addEventListener('devicemotion', handleMotion, true);
+      }
+      return true;
+    } catch (err) {
+      hw.status.gyro = 'denied';
+      updateHardwareUI();
+      return false;
+    }
+  }
+
+  async function enableWakeLock() {
+    if (!('wakeLock' in navigator)) {
+      hw.status.wakeLock = 'unsupported';
+      updateHardwareUI();
+      return;
+    }
+    try {
+      hw.wakeSentinel = await navigator.wakeLock.request('screen');
+      hw.status.wakeLock = 'active';
+      hw.wakeSentinel.addEventListener('release', () => {
+        if (hw.status.wakeLock === 'active') {
+          hw.status.wakeLock = 'idle';
+          updateHardwareUI();
+        }
+      });
+    } catch (_) {
+      hw.status.wakeLock = 'idle';
+    }
+    updateHardwareUI();
+  }
+
+  async function releaseWakeLock() {
+    if (hw.wakeSentinel) {
+      try { await hw.wakeSentinel.release(); } catch (_) {}
+      hw.wakeSentinel = null;
+    }
+    if (hw.status.wakeLock === 'active') hw.status.wakeLock = 'idle';
+    updateHardwareUI();
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && hw.wakeLockOn && game.started) {
+      enableWakeLock();
+    }
+  });
+
+  async function toggleFullscreenPortrait() {
+    const el = document.documentElement;
+    if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+      try {
+        if (el.requestFullscreen) await el.requestFullscreen();
+        else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+        hw.status.fullscreen = 'active';
+        if (screen.orientation && screen.orientation.lock) {
+          try { await screen.orientation.lock('portrait'); } catch (_) {}
+        }
+        showToast('已進入全螢幕模式');
+      } catch (_) {
+        showToast('此瀏覽器不支援網頁全螢幕（iOS 可加入主畫面獲得滿版體驗）');
+      }
+    } else {
+      try {
+        if (document.exitFullscreen) await document.exitFullscreen();
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      } catch (_) {}
+      hw.status.fullscreen = 'idle';
+    }
+    updateHardwareUI();
+  }
+
+  // Optional Feature: Microphone Blow Physics (100% local AnalyserNode, never recorded)
+  async function toggleMicBlow(enable) {
+    if (!enable) {
+      hw.micBlowOn = false;
+      hw.micLevel = 0;
+      hw.micBlowStrength = 0;
+      if (hw.micStream) {
+        hw.micStream.getTracks().forEach(t => t.stop());
+        hw.micStream = null;
+      }
+      hw.micAnalyser = null;
+      if (hw.status.mic === 'active') hw.status.mic = 'idle';
+      updateHardwareUI();
+      return;
+    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      hw.status.mic = 'unsupported';
+      showToast('此環境不支援麥克風 API');
+      updateHardwareUI();
+      return;
+    }
+    try {
+      sound.init();
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+      });
+      hw.micStream = stream;
+      const src = sound.ctx.createMediaStreamSource(stream);
+      const analyser = sound.ctx.createAnalyser();
+      analyser.fftSize = 256;
+      analyser.smoothingTimeConstant = 0.65;
+      src.connect(analyser);
+      hw.micAnalyser = analyser;
+      hw.micBlowOn = true;
+      hw.status.mic = 'active';
+      showToast('麥克風吹氣物理已啟用：朝手機底部吹氣即可推動鋼珠！');
+    } catch (_) {
+      hw.micBlowOn = false;
+      hw.status.mic = 'denied';
+      showToast('麥克風權限未授權');
+    }
+    updateHardwareUI();
+  }
+
+  const micBins = new Uint8Array(128);
+  function sampleMicBlow() {
+    if (!hw.micBlowOn || !hw.micAnalyser) return;
+    hw.micAnalyser.getByteFrequencyData(micBins);
+    // Blowing air creates strong low-mid + broadband energy
+    let sum = 0;
+    for (let i = 2; i < 64; i++) sum += micBins[i];
+    const avg = sum / (62 * 255);
+    hw.micLevel = avg;
+    hw.micBlowStrength = avg > 0.24 ? Math.min(1, (avg - 0.24) / 0.42) : 0;
+  }
+
+  // Optional Feature: Ambient Light via native AmbientLightSensor OR local 32x24 front-camera luminance
+  async function toggleAmbientLight(enable) {
+    if (!enable) {
+      hw.camLightOn = false;
+      hw.ambientBrightness = 1.0;
+      hw.ambientLuxLabel = '未啟用';
+      if (hw.camTimer) { clearInterval(hw.camTimer); hw.camTimer = null; }
+      if (hw.camStream) { hw.camStream.getTracks().forEach(t => t.stop()); hw.camStream = null; }
+      if (hw.ambientSensorObj) { try { hw.ambientSensorObj.stop(); } catch (_) {} hw.ambientSensorObj = null; }
+      if (hw.status.ambient === 'active') hw.status.ambient = 'idle';
+      updateHardwareUI();
+      return;
+    }
+
+    // 1) Try native AmbientLightSensor first if shipped
+    if ('AmbientLightSensor' in window) {
+      try {
+        const sensor = new window.AmbientLightSensor();
+        sensor.addEventListener('reading', () => {
+          const lux = sensor.illuminance || 100;
+          hw.ambientBrightness = Math.max(0.42, Math.min(1.15, 0.42 + Math.log10(lux + 1) * 0.24));
+          hw.ambientLuxLabel = `${Math.round(lux)} lux`;
+        });
+        sensor.start();
+        hw.ambientSensorObj = sensor;
+        hw.camLightOn = true;
+        hw.status.ambient = 'active';
+        showToast('原生環境光感測器已啟用');
+        updateHardwareUI();
+        return;
+      } catch (_) {}
+    }
+
+    // 2) Fallback: 32x24 front camera pure-local luminance sampling (zero storage/upload)
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      hw.status.ambient = 'unsupported';
+      showToast('此環境不支援環境光或前鏡頭 API');
+      updateHardwareUI();
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'user', width: { ideal: 64 }, height: { ideal: 48 } },
+        audio: false
+      });
+      hw.camStream = stream;
+      const vid = document.getElementById('cam-video');
+      vid.srcObject = stream;
+      await vid.play();
+
+      const c = document.getElementById('cam-canvas');
+      const g = c.getContext('2d', { willReadFrequently: true });
+      hw.camLightOn = true;
+      hw.status.ambient = 'active';
+      hw.camTimer = setInterval(() => {
+        if (vid.readyState < 2) return;
+        g.drawImage(vid, 0, 0, 32, 24);
+        const px = g.getImageData(0, 0, 32, 24).data;
+        let lum = 0;
+        for (let i = 0; i < px.length; i += 4) {
+          lum += 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
+        }
+        const avg = lum / (32 * 24 * 255); // 0..1
+        hw.ambientBrightness = Math.max(0.45, Math.min(1.15, 0.45 + avg * 0.78));
+        hw.ambientLuxLabel = `${Math.round(avg * 100)}% 亮度`;
+      }, 180);
+      showToast('前鏡頭環境光適應已啟用（純本機亮度估算，遮住前鏡可測試暗房效果）');
+    } catch (_) {
+      hw.camLightOn = false;
+      hw.status.ambient = 'denied';
+      showToast('前鏡頭權限未授權');
+    }
+    updateHardwareUI();
+  }
+
+  // Battery API detection
+  if (typeof navigator.getBattery === 'function') {
+    navigator.getBattery().then(bat => {
+      const syncBat = () => {
+        hw.status.battery = 'active';
+        hw.batteryText = `${Math.round(bat.level * 100)}%${bat.charging ? '⚡' : ''}`;
+      };
+      syncBat();
+      bat.addEventListener('levelchange', syncBat);
+      bat.addEventListener('chargingchange', syncBat);
+      updateHardwareUI();
+    }).catch(() => {});
+  }
+
+  /* =========================================================================
+   * 8. UI WIRING, SENSOR LAB DRAWER & LIVE TELEMETRY
+   * ========================================================================= */
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
+  }
+
+  function formatTime(ms) {
+    const totalSec = ms / 1000;
+    const mins = Math.floor(totalSec / 60);
+    const secs = totalSec % 60;
+    return `${String(mins).padStart(2, '0')}:${secs.toFixed(1).padStart(4, '0')}`;
+  }
+
+  function updateHudStats() {
+    document.getElementById('hud-time').textContent = formatTime(game.elapsedMs);
+    document.getElementById('hud-falls').textContent = String(game.falls);
+  }
+
+  function statusPillHTML(st, customText) {
+    if (st === 'active') return `<span class="pill-status pill-ok">${customText || '運作中'}</span>`;
+    if (st === 'idle') return `<span class="pill-status pill-warn">${customText || '待啟用'}</span>`;
+    if (st === 'denied') return `<span class="pill-status pill-bad">${customText || '未授權'}</span>`;
+    return `<span class="pill-status pill-bad">${customText || '不支援'}</span>`;
+  }
+
+  function updateHardwareUI() {
+    // Count active capabilities out of 10
+    const activeCount = Object.values(hw.status).filter(s => s === 'active').length;
+    document.getElementById('active-sensor-count').textContent = `${activeCount}/10`;
+
+    // Environment summary
+    const osLabel = isIOS ? 'iOS / Safari' : isAndroid ? 'Android 行動瀏覽器' : '桌面瀏覽器';
+    const secLabel = isSecure ? 'HTTPS 安全環境' : '非 HTTPS（部分感測器受限）';
+    document.getElementById('lab-env-summary').textContent = `${osLabel} · ${secLabel} · ${navigator.hardwareConcurrency || '?'} 核心`;
+
+    // Mini mode label
+    const modeEl = document.getElementById('mini-input-mode');
+    if (hw.gyroOn && hw.gyroReceived) modeEl.textContent = '陀螺儀';
+    else if (game.pointerActive) modeEl.textContent = '拖曳傾斜';
+    else modeEl.textContent = isMobile ? '觸控/待感測' : '滑鼠/鍵盤';
+
+    // Feature toggle list
+    const items = [
+      {
+        id: 'gyro',
+        title: '陀螺儀傾斜控制',
+        desc: '讀取 DeviceOrientation 傾斜角控制滾珠，支援水平歸零校準。',
+        st: hw.status.gyro,
+        on: hw.gyroOn && hw.gyroReceived,
+        btnText: hw.gyroReceived ? (hw.gyroOn ? '已開啟' : '已關閉') : '請求授權',
+        action: async () => {
+          if (!hw.gyroReceived) {
+            await requestMotionAndGyro();
+            showToast(hw.gyroReceived ? '陀螺儀已連線' : '等待感測器訊號（桌面端請用滑鼠拖曳）');
+          } else {
+            hw.gyroOn = !hw.gyroOn;
+          }
+          updateHardwareUI();
+        }
+      },
+      {
+        id: 'parallax',
+        title: '2.5D 立體木牆視差與陰影',
+        desc: '木牆側面透視、光影方向與鋼珠反光即時隨傾角變化。',
+        st: 'active',
+        on: hw.parallaxOn,
+        btnText: hw.parallaxOn ? '已開啟' : '已關閉',
+        action: () => { hw.parallaxOn = !hw.parallaxOn; updateHardwareUI(); }
+      },
+      {
+        id: 'hop',
+        title: 'Z 軸加速度計輕彈微跳',
+        desc: '輕敲手機背面或瞬間向上輕彈，鋼珠可躍過陷阱洞口；劇烈搖晃可快速重來。',
+        st: hw.status.motion,
+        on: hw.hopOn,
+        btnText: hw.hopOn ? '已開啟' : '已關閉',
+        action: () => { hw.hopOn = !hw.hopOn; updateHardwareUI(); }
+      },
+      {
+        id: 'vibrate',
+        title: '觸覺震動馬達（撞擊力道感應）',
+        desc: isIOS ? 'iOS Safari 系統未開放 Web Vibration API。' : '依撞牆速度調整震動毫秒數，落洞與過關各有節奏回饋。',
+        st: hw.status.vibrate,
+        on: hw.hapticsOn && hw.status.vibrate === 'active',
+        btnText: hw.status.vibrate === 'unsupported' ? '系統不支援' : (hw.hapticsOn ? '測試並保持開啟' : '開啟'),
+        action: () => {
+          if (hw.status.vibrate === 'unsupported') {
+            showToast('此瀏覽器不支援 navigator.vibrate（iOS Safari 限制）');
+            return;
+          }
+          hw.hapticsOn = !hw.hapticsOn;
+          if (hw.hapticsOn) triggerHaptic([18, 35, 28]);
+          updateHardwareUI();
+        }
+      },
+      {
+        id: 'audio',
+        title: '程序化物理音效 ＋ 左右立體聲',
+        desc: '零外部音檔，純 Web Audio 即時合成滾木紋聲、撞擊木塊聲與空間聲道平移。',
+        st: hw.status.audio,
+        on: hw.audioOn && sound.ready,
+        btnText: hw.audioOn ? '已開啟' : '已靜音',
+        action: () => {
+          sound.init();
+          hw.audioOn = !hw.audioOn;
+          sound.setEnabled(hw.audioOn);
+          hw.status.audio = hw.audioOn ? 'active' : 'idle';
+          document.getElementById('btn-sound').classList.toggle('active', hw.audioOn);
+          updateHardwareUI();
+        }
+      },
+      {
+        id: 'wakelock',
+        title: '螢幕常亮鎖定 (Wake Lock)',
+        desc: '純傾斜操作不碰觸控螢幕時，防止手機自動變暗鎖屏。',
+        st: hw.status.wakeLock,
+        on: hw.status.wakeLock === 'active',
+        btnText: hw.status.wakeLock === 'active' ? '鎖定中' : '啟用',
+        action: async () => {
+          hw.wakeLockOn = !hw.wakeLockOn;
+          if (hw.wakeLockOn) await enableWakeLock();
+          else await releaseWakeLock();
+        }
+      },
+      {
+        id: 'compass',
+        title: '電子羅盤「真北極光源」',
+        desc: '開啟後原地轉身，迷宮聚光燈與木牆陰影會鎖定真實地球北方旋轉！',
+        st: hw.status.compass,
+        on: hw.compassLightOn,
+        btnText: hw.compassLightOn ? '北極鎖定中' : '開啟',
+        action: () => {
+          hw.compassLightOn = !hw.compassLightOn;
+          if (hw.compassLightOn && hw.compassHeading === null) {
+            showToast('已開啟北極光源（需支援磁力計的行動裝置）');
+          }
+          updateHardwareUI();
+        }
+      },
+      {
+        id: 'mic',
+        title: '麥克風吹氣物理救球（選用）',
+        desc: '純本機頻譜偵測（不錄音不上傳）：朝手機底部吹氣可產生向上風壓推開鋼珠！',
+        st: hw.status.mic,
+        on: hw.micBlowOn,
+        btnText: hw.micBlowOn ? '關閉麥克風' : '啟用吹氣',
+        action: () => toggleMicBlow(!hw.micBlowOn)
+      },
+      {
+        id: 'ambient',
+        title: '環境光適應（前鏡頭亮度估算 · 選用）',
+        desc: '純本機 32×24 亮度均值估算（不存圖）：暗房自動調暗木板並強化終點發光。',
+        st: hw.status.ambient,
+        on: hw.camLightOn,
+        btnText: hw.camLightOn ? '關閉感應' : '啟用環境光',
+        action: () => toggleAmbientLight(!hw.camLightOn)
+      },
+      {
+        id: 'fullscreen',
+        title: '全螢幕 ＋ 鎖定直向顯示',
+        desc: '減少傾斜遊玩時誤觸瀏覽器工具列或螢幕自動旋轉。',
+        st: hw.status.fullscreen,
+        on: hw.status.fullscreen === 'active',
+        btnText: hw.status.fullscreen === 'active' ? '離開全螢幕' : '進入全螢幕',
+        action: () => toggleFullscreenPortrait()
+      }
+    ];
+
+    const listEl = document.getElementById('hw-list');
+    listEl.innerHTML = '';
+    items.forEach(item => {
+      const row = document.createElement('div');
+      row.className = 'hw-row';
+      row.innerHTML = `
+        <div class="hw-info">
+          <div class="hw-title">${item.title} ${statusPillHTML(item.st)}</div>
+          <p class="hw-desc">${item.desc}</p>
+        </div>
+      `;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `toggle-btn${item.on ? ' on' : ''}`;
+      btn.textContent = item.btnText;
+      btn.addEventListener('click', item.action);
+      row.appendChild(btn);
+      listEl.appendChild(row);
+    });
+
+    // Honest Capability Audit Table
+    const auditRows = [
+      ['陀螺儀姿態', 'DeviceOrientationEvent', hw.status.gyro, isIOS ? 'iOS 13+ 須 HTTPS 且由按鈕呼叫 requestPermission()' : 'Android Chrome 預設支援；桌面端無硬體故自動切拖曳模式'],
+      ['三軸線性加速度', 'DeviceMotionEvent', hw.status.motion, '驅動 Z 軸輕敲微跳與劇烈搖晃重置；無純線性值時自動濾除重力'],
+      ['觸覺震動馬達', 'navigator.vibrate()', hw.status.vibrate, 'Android Chrome 完整支援力度脈衝；iOS Safari 系統封鎖此 API'],
+      ['程序化立體聲', 'Web Audio + StereoPanner', hw.status.audio, '全平台支援，零外部音檔，即時隨滾速與位置合成木紋聲與撞擊聲'],
+      ['螢幕防休眠', 'navigator.wakeLock', hw.status.wakeLock, 'Chrome / Android / Safari 16.4+ 支援；切回分頁自動重新鎖定'],
+      ['全螢幕 / 直向鎖定', 'Fullscreen + orientation.lock', hw.status.fullscreen, 'Android Chrome 支援；iOS Safari 需加入主畫面 (PWA) 才滿版'],
+      ['電子羅盤磁力計', 'webkitCompassHeading / absolute', hw.status.compass, '手機轉身可驅動真實北極光源，桌面無磁力計'],
+      ['麥克風氣流偵測', 'getUserMedia + AnalyserNode', hw.status.mic, 'iOS/Android 皆支援（選用授權），純記憶體頻譜運算不上傳'],
+      ['環境光適應', 'AmbientLightSensor / Front Cam', hw.status.ambient, '原生光感測器多數瀏覽器預設關閉，改以前鏡頭 32×24 本機均值估算'],
+      ['系統電量 / 分享', 'getBattery / navigator.share', hw.status.battery, 'Battery API 僅 Chromium/Android；Web Share 行動裝置皆支援'],
+    ];
+
+    const auditContainer = document.getElementById('audit-list');
+    auditContainer.innerHTML = auditRows.map(([name, api, st, note]) => `
+      <div class="audit-card">
+        <div class="audit-card-top">
+          <span class="audit-card-name">${name}</span>
+          ${statusPillHTML(st)}
+        </div>
+        <code>${api}</code>
+        <div class="audit-card-note">${note}</div>
+      </div>
+    `).join('');
+  }
+
+  // Live Telemetry Oscilloscope & Bubble Update (throttled smoothly inside RAF)
+  const scopeCanvas = document.getElementById('accel-scope');
+  const scopeCtx = scopeCanvas.getContext('2d');
+  let lastTelemetryPaint = 0;
+
+  function updateLiveTelemetry(now) {
+    // Always update mini bottom-bar bubble
+    const mb = document.getElementById('mini-bubble');
+    const mx = Math.max(-7, Math.min(7, game.tiltX * 0.28));
+    const my = Math.max(-7, Math.min(7, game.tiltY * 0.28));
+    mb.style.transform = `translate(calc(-50% + ${mx.toFixed(1)}px), calc(-50% + ${my.toFixed(1)}px))`;
+
+    if (now - lastTelemetryPaint < 65) return;
+    lastTelemetryPaint = now;
+
+    if (game.state === 'playing' && game.started && !game.paused) {
+      document.getElementById('hud-time').textContent = formatTime(game.elapsedMs);
+    }
+
+    // Only repaint detailed drawer elements if drawer is open
+    if (!document.getElementById('lab-drawer').classList.contains('open')) return;
+
+    const sd = document.getElementById('spirit-dot');
+    const sx = Math.max(-44, Math.min(44, game.tiltX * 1.45));
+    const sy = Math.max(-44, Math.min(44, game.tiltY * 1.45));
+    sd.style.transform = `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px)`;
+
+    document.getElementById('tel-roll').textContent = `${game.tiltX.toFixed(1)}°`;
+    document.getElementById('tel-pitch').textContent = `${game.tiltY.toFixed(1)}°`;
+    document.getElementById('tel-compass').textContent =
+      hw.compassHeading !== null ? `${Math.round(hw.compassHeading)}°` : '無訊號';
+    document.getElementById('tel-fps-bat').textContent =
+      `${hw.fps} Hz${hw.batteryText ? ' · ' + hw.batteryText : ''}`;
+    document.getElementById('tel-gpeak').textContent = `${hw.accelPeak.toFixed(2)} G`;
+
+    // Mic & Ambient bars
+    document.getElementById('tel-mic').textContent = hw.micBlowOn
+      ? `${Math.round(hw.micLevel * 100)}%${hw.micBlowStrength > 0.1 ? ' 吹氣中!' : ''}`
+      : '未啟用';
+    document.getElementById('bar-mic').style.width = `${Math.min(100, hw.micLevel * 140).toFixed(0)}%`;
+
+    document.getElementById('tel-lux').textContent = hw.camLightOn ? hw.ambientLuxLabel : '未啟用';
+    document.getElementById('bar-lux').style.width = hw.camLightOn
+      ? `${Math.min(100, Math.max(5, (hw.ambientBrightness - 0.4) * 130)).toFixed(0)}%`
+      : '0%';
+
+    // Draw Z-axis acceleration waveform
+    const sw = scopeCanvas.width, sh = scopeCanvas.height;
+    scopeCtx.clearRect(0, 0, sw, sh);
+    // Center line + threshold lines
+    scopeCtx.strokeStyle = 'rgba(255, 210, 185, 0.15)';
+    scopeCtx.lineWidth = 1;
+    scopeCtx.beginPath();
+    scopeCtx.moveTo(0, sh / 2); scopeCtx.lineTo(sw, sh / 2);
+    scopeCtx.stroke();
+
+    scopeCtx.strokeStyle = 'rgba(255, 157, 77, 0.35)';
+    scopeCtx.setLineDash([4, 4]);
+    const threshY = sh / 2 - (10.5 / 9.81) * (sh * 0.24);
+    scopeCtx.beginPath();
+    scopeCtx.moveTo(0, threshY); scopeCtx.lineTo(sw, threshY);
+    scopeCtx.stroke();
+    scopeCtx.setLineDash([]);
+
+    // Waveform path
+    scopeCtx.strokeStyle = '#ff9d4d';
+    scopeCtx.lineWidth = 2;
+    scopeCtx.beginPath();
+    const arr = hw.accelHistory;
+    for (let i = 0; i < arr.length; i++) {
+      const px = (i / (arr.length - 1)) * sw;
+      const py = Math.max(4, Math.min(sh - 4, sh / 2 - arr[i] * (sh * 0.24)));
+      if (i === 0) scopeCtx.moveTo(px, py);
+      else scopeCtx.lineTo(px, py);
+    }
+    scopeCtx.stroke();
+  }
+
+  /* =========================================================================
+   * 9. POINTER / TOUCH DRAG & KEYBOARD FALLBACK CONTROLS
+   * ========================================================================= */
+  canvas.addEventListener('pointerdown', (e) => {
+    if (!game.started) return;
+    sound.init();
+    game.pointerActive = true;
+    game.pointerStartX = e.clientX;
+    game.pointerStartY = e.clientY;
+    game.manualTiltX = 0;
+    game.manualTiltY = 0;
+    canvas.setPointerCapture(e.pointerId);
+    updateHardwareUI();
+  });
+
+  canvas.addEventListener('pointermove', (e) => {
+    if (!game.pointerActive) return;
+    const dx = e.clientX - game.pointerStartX;
+    const dy = e.clientY - game.pointerStartY;
+    game.manualTiltX = Math.max(-32, Math.min(32, dx * 0.28 * hw.sensitivity));
+    game.manualTiltY = Math.max(-32, Math.min(32, dy * 0.28 * hw.sensitivity));
+  });
+
+  function endPointerDrag() {
+    if (!game.pointerActive) return;
+    game.pointerActive = false;
+    game.manualTiltX = 0;
+    game.manualTiltY = 0;
+    updateHardwareUI();
+  }
+  canvas.addEventListener('pointerup', endPointerDrag);
+  canvas.addEventListener('pointercancel', endPointerDrag);
+
+  window.addEventListener('keydown', (e) => {
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+      e.preventDefault();
+    }
+    if (e.code === 'Space') {
+      triggerHop('key');
+      return;
+    }
+    if (e.code === 'KeyR' && game.started) {
+      loadLevel(game.levelIdx, true);
+      return;
+    }
+    game.keys.add(e.code);
+  });
+  window.addEventListener('keyup', (e) => {
+    game.keys.delete(e.code);
+  });
+
+  /* =========================================================================
+   * 10. EVENT LISTENERS & INITIALIZATION
+   * ========================================================================= */
+  // Populate level selector
+  const levelSelect = document.getElementById('level-select');
+  LEVELS.forEach((lv, i) => {
+    const opt = document.createElement('option');
+    opt.value = String(i);
+    opt.textContent = lv.name;
+    levelSelect.appendChild(opt);
+  });
+  levelSelect.addEventListener('change', () => {
+    loadLevel(Number(levelSelect.value), true);
+    showToast(`${currentLevel().name}：${currentLevel().subtitle}`);
+  });
+
+  async function startGame(withSensors) {
+    document.getElementById('welcome-overlay').classList.add('hidden');
+    game.started = true;
+    game.paused = false;
+
+    if (sound.init()) {
+      hw.status.audio = hw.audioOn ? 'active' : 'idle';
+    }
+    if (withSensors) {
+      hw.gyroOn = true;
+      await requestMotionAndGyro();
+      if (hw.wakeLockOn) enableWakeLock();
+      showToast(isMobile ? '傾斜手機滾動鋼珠 · 點「水平歸零」可自訂握持角度' : '桌面模式：拖曳木板或方向鍵傾斜 · 空白鍵微跳');
+    } else {
+      hw.gyroOn = false;
+      showToast('觸控拖曳 / 鍵盤模式已啟動');
+    }
+    updateHardwareUI();
+  }
+
+  document.getElementById('btn-start-sensors').addEventListener('click', () => startGame(true));
+  document.getElementById('btn-start-touch').addEventListener('click', () => startGame(false));
+
+  document.getElementById('btn-sound').addEventListener('click', () => {
+    sound.init();
+    hw.audioOn = !hw.audioOn;
+    sound.setEnabled(hw.audioOn);
+    hw.status.audio = hw.audioOn ? 'active' : 'idle';
+    document.getElementById('btn-sound').classList.toggle('active', hw.audioOn);
+    updateHardwareUI();
+  });
+
+  document.getElementById('btn-reset').addEventListener('click', () => {
+    loadLevel(game.levelIdx, true);
+    triggerHaptic(15);
+    showToast('已重新開始本關');
+  });
+
+  document.getElementById('btn-calibrate').addEventListener('click', () => {
+    if (hw.gyroReceived) {
+      hw.calBeta = hw.rawBeta;
+      hw.calGamma = hw.rawGamma;
+      triggerHaptic(14);
+      showToast(`已將目前握持姿態設為水平歸零 (${hw.calBeta.toFixed(0)}°, ${hw.calGamma.toFixed(0)}°)`);
+    } else {
+      requestMotionAndGyro().then(ok => {
+        if (!ok) showToast('尚未收到陀螺儀訊號（桌面端請直接拖曳木板）');
+      });
+    }
+  });
+
+  document.getElementById('btn-hop').addEventListener('click', () => {
+    sound.init();
+    triggerHop('button');
+  });
+
+  // Sensor Lab Drawer Open / Close
+  const drawer = document.getElementById('lab-drawer');
+  const backdrop = document.getElementById('drawer-backdrop');
+  function setDrawerOpen(open) {
+    drawer.classList.toggle('open', open);
+    backdrop.classList.toggle('open', open);
+    game.paused = open;
+    if (open) updateHardwareUI();
+  }
+  document.getElementById('btn-lab').addEventListener('click', () => setDrawerOpen(true));
+  document.getElementById('btn-close-lab').addEventListener('click', () => setDrawerOpen(false));
+  backdrop.addEventListener('click', () => setDrawerOpen(false));
+
+  // Drawer tabs
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById(`tab-${btn.dataset.tab}`).classList.add('active');
+    });
+  });
+
+  // Sensitivity slider
+  const sensSlider = document.getElementById('sensitivity-slider');
+  sensSlider.addEventListener('input', () => {
+    hw.sensitivity = parseFloat(sensSlider.value);
+    document.getElementById('sensitivity-val').textContent = `${hw.sensitivity.toFixed(1)}×`;
+  });
+
+  // Victory buttons
+  document.getElementById('btn-next-level').addEventListener('click', () => {
+    loadLevel(game.levelIdx + 1, true);
+  });
+  document.getElementById('btn-replay-level').addEventListener('click', () => {
+    loadLevel(game.levelIdx, true);
+  });
+  document.getElementById('btn-share-score').addEventListener('click', async () => {
+    const lv = currentLevel();
+    const text = `我在「紅木滾珠迷宮」完成了 ${lv.name}！耗時 ${formatTime(game.elapsedMs)}，落洞 ${game.falls} 次。來用手機陀螺儀挑戰看看：`;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: '紅木滾珠迷宮挑戰', text, url: location.href });
+        return;
+      } catch (_) {}
+    }
+    try {
+      await navigator.clipboard.writeText(`${text} ${location.href}`);
+      showToast('成績文字已複製到剪貼簿！');
+    } catch (_) {
+      showToast(text);
+    }
+  });
+
+  // Hi-DPI responsive canvas sizing
+  function resizeCanvas() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    const wrap = document.querySelector('.stage-wrap');
+    const cs = getComputedStyle(wrap);
+    const padX = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+    const padY = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+    const availW = Math.max(220, wrap.clientWidth - padX - 4);
+    const availH = Math.max(340, wrap.clientHeight - padY - 8);
+    const scale = Math.min(availW / BOARD_W, availH / BOARD_H);
+    const cssW = Math.max(220, Math.floor(BOARD_W * scale));
+    const cssH = Math.max(350, Math.floor(BOARD_H * scale));
+
+    canvas.style.width = `${cssW}px`;
+    canvas.style.height = `${cssH}px`;
+    canvas.width = Math.round(BOARD_W * dpr);
+    canvas.height = Math.round(BOARD_H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resizeCanvas);
+
+  // Main animation loop
+  function frame(now) {
+    const dt = Math.min(0.033, Math.max(0.001, (now - game.lastTime) / 1000));
+    game.lastTime = now;
+
+    // Measure actual display refresh rate (60Hz / 90Hz / 120Hz)
+    game.fpsFrames += 1;
+    if (now - game.fpsLastMark >= 800) {
+      hw.fps = Math.round((game.fpsFrames * 1000) / (now - game.fpsLastMark));
+      game.fpsFrames = 0;
+      game.fpsLastMark = now;
+    }
+
+    sampleMicBlow();
+    stepPhysics(dt);
+    render(now);
+    updateLiveTelemetry(now);
+
+    requestAnimationFrame(frame);
+  }
+
+  // Boot
+  buildRosewoodTexture();
+  resizeCanvas();
+  loadLevel(0, true);
+  updateHardwareUI();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
