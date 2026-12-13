@@ -1544,11 +1544,14 @@
     voiceRec: null,
     voiceTiltX: 0,
     voiceTiltY: 0,
-    voiceStepPreset: 1, // 0: 小步 (~0.45格), 1: 標準步 (~0.9格), 2: 大步 (~1.4格)
+    voiceStepPreset: 1, // 0: 小步 (~0.3格), 1: 標準步 (~0.65格), 2: 大步 (~1.1格)
     voiceStepUntil: 0,
     voiceBrakeUntil: 0,
+    voiceLockUntil: 0,
+    voiceStepActive: false,
     voiceLastResultIdx: -1,
     voiceLastMatchEnd: 0,
+    voiceLastConsumedText: '',
     voiceLastLabel: '待命',
 
     // Camera / Ambient light
@@ -2078,16 +2081,21 @@
       b.vy += ay * sdt;
 
       // Balanced rolling friction (crisp auto-brake & steady hold after each discrete voice step)
-      const dragRate = b.z > 1 ? -0.35 : (voiceBraking ? -9.5 : (voiceIdleHold ? -5.5 : -1.35));
+      const dragRate = b.z > 1 ? -0.35 : (voiceBraking ? -12.5 : (voiceIdleHold ? -7.5 : -1.35));
       const drag = Math.exp(dragRate * sdt);
       b.vx *= drag;
       b.vy *= drag;
 
       // Snap tiny residual creep to 0 once voice step has stopped so marble waits cleanly
       const spd = Math.hypot(b.vx, b.vy);
-      if ((voiceBraking || voiceIdleHold) && spd < 3.5 && b.z <= 0.5) {
+      if ((voiceBraking || voiceIdleHold) && spd < 5.0 && b.z <= 0.5) {
         b.vx = 0;
         b.vy = 0;
+        if (hw.voiceStepActive && !voiceDriving) {
+          hw.voiceStepActive = false;
+          const curStep = VOICE_STEPS[hw.voiceStepPreset].name;
+          setVoiceBanner(`單步 v2（${curStep}）· ■ 已停穩，說下一個方向`, true);
+        }
       } else if (spd > 360) {
         b.vx = (b.vx / spd) * 360;
         b.vy = (b.vy / spd) * 360;
@@ -3051,12 +3059,14 @@
     const preset = VOICE_STEPS[hw.voiceStepPreset] || VOICE_STEPS[1];
     const now = performance.now();
     // Damp orthogonal drift so each step tracks cleanly straight along corridors
-    if (dxDir !== 0) game.ball.vy *= 0.2;
-    if (dyDir !== 0) game.ball.vx *= 0.2;
+    if (dxDir !== 0) game.ball.vy *= 0.15;
+    if (dyDir !== 0) game.ball.vx *= 0.15;
     hw.voiceTiltX = dxDir * preset.deg;
     hw.voiceTiltY = dyDir * preset.deg;
     hw.voiceStepUntil = now + preset.driveMs;
     hw.voiceBrakeUntil = now + preset.driveMs + preset.brakeMs;
+    hw.voiceLockUntil = now + preset.driveMs + preset.brakeMs + 120;
+    hw.voiceStepActive = true;
     return preset;
   }
 
@@ -3083,6 +3093,8 @@
         hw.voiceTiltX = 0; hw.voiceTiltY = 0;
         hw.voiceStepUntil = 0;
         hw.voiceBrakeUntil = performance.now() + 650;
+        hw.voiceLockUntil = performance.now() + 350;
+        hw.voiceStepActive = false;
         label = '■ 立即煞停'; break;
       case 'hop':
         triggerHop('voice');
@@ -3094,7 +3106,7 @@
         hw.voiceStepPreset = Math.max(0, hw.voiceStepPreset - 1);
         label = `步幅切換：${VOICE_STEPS[hw.voiceStepPreset].name}`; break;
       case 'reset':
-        hw.voiceTiltX = 0; hw.voiceTiltY = 0; hw.voiceStepUntil = 0;
+        hw.voiceTiltX = 0; hw.voiceTiltY = 0; hw.voiceStepUntil = 0; hw.voiceStepActive = false;
         loadLevel(game.levelIdx, true);
         label = '↺ 重開本關'; break;
       default:
@@ -3102,16 +3114,24 @@
     }
     hw.voiceLastLabel = label;
     triggerHaptic(14);
-    setVoiceBanner(`聽到「${heardWord}」→ ${label}`, true);
+    setVoiceBanner(`單步 v2 · 聽到「${heardWord}」→ ${label}`, true);
   }
 
   function parseVoiceTranscript(resultIdx, transcript) {
     const text = (transcript || '').trim();
     if (!text) return;
+    const now = performance.now();
+
     if (resultIdx !== hw.voiceLastResultIdx) {
       hw.voiceLastResultIdx = resultIdx;
+      // Guard against Android Chrome emitting duplicate resultIndex for the same spoken word
+      if (now < hw.voiceLockUntil) {
+        hw.voiceLastMatchEnd = text.length;
+        return;
+      }
       hw.voiceLastMatchEnd = 0;
     }
+
     // Only scan the newly spoken tail beyond previous matched offset
     const sliceStart = Math.min(hw.voiceLastMatchEnd, text.length);
     const tail = text.slice(sliceStart);
@@ -3132,11 +3152,19 @@
     }
 
     if (best) {
-      hw.voiceLastMatchEnd = best.absEnd;
+      const isDir = (best.cmd === 'up' || best.cmd === 'down' || best.cmd === 'left' || best.cmd === 'right');
+      // Strictly ignore interim revisions / duplicate emissions while a step is executing & braking!
+      if (isDir && now < hw.voiceLockUntil) {
+        hw.voiceLastMatchEnd = text.length;
+        return;
+      }
+      // Consume ENTIRE current transcript so revisions like "下" -> "往下" never re-fire the same word
+      hw.voiceLastMatchEnd = text.length;
+      hw.voiceLastConsumedText = text;
       applyVoiceCommand(best.cmd, best.word);
-    } else {
+    } else if (!hw.voiceStepActive) {
       const snippet = text.slice(-10);
-      setVoiceBanner(`聽見「${snippet}」· 說「上/下/左/右/停/跳」`, true);
+      setVoiceBanner(`單步 v2 · 聽見「${snippet}」· 說上/下/左/右/跳`, true);
     }
   }
 
@@ -3148,8 +3176,11 @@
       hw.voiceTiltY = 0;
       hw.voiceStepUntil = 0;
       hw.voiceBrakeUntil = 0;
+      hw.voiceLockUntil = 0;
+      hw.voiceStepActive = false;
       hw.voiceLastResultIdx = -1;
       hw.voiceLastMatchEnd = 0;
+      hw.voiceLastConsumedText = '';
       if (hw.voiceRec) {
         const rec = hw.voiceRec;
         hw.voiceRec = null;
@@ -3180,12 +3211,15 @@
     hw.voiceTiltY = 0;
     hw.voiceStepUntil = 0;
     hw.voiceBrakeUntil = 0;
+    hw.voiceLockUntil = 0;
+    hw.voiceStepActive = false;
     hw.voiceLastResultIdx = -1;
     hw.voiceLastMatchEnd = 0;
+    hw.voiceLastConsumedText = '';
     hw.status.voice = 'active';
     const curStep = VOICE_STEPS[hw.voiceStepPreset].name;
-    setVoiceBanner(`單步聲控（${curStep}）：說「上／下／左／右」走一步即停`, true);
-    if (!silent) showToast(`單步語音聲控已啟動：說一次方向走一步並自動煞停，說「小步／大步」可調步幅`);
+    setVoiceBanner(`單步 v2（${curStep}）：說「上／下／左／右」走一步即停`, true);
+    if (!silent) showToast(`單步語音聲控 v2 已啟動：說一次方向走一步並煞停，等停穩再說下一步`);
     updateHardwareUI();
 
     const startRecognizer = () => {
