@@ -828,7 +828,7 @@
   <!-- Bottom Hardware & Controls Bar -->
   <footer class="bottom-hud" aria-label="感測器與操作列">
     <div class="hud-group">
-      <button id="btn-calibrate" class="icon-btn" type="button" title="以目前手機角度作為水平歸零">水平歸零</button>
+      <button id="btn-calibrate" class="icon-btn" type="button" title="將目前握持姿態設為水平，再按一次回真實 0°">設為水平</button>
       <button id="btn-hop" class="icon-btn" type="button" title="輕彈跳躍（也可輕敲機背或按空白鍵）">微跳</button>
     </div>
     <div class="mini-level-indicator" title="即時傾角氣泡儀">
@@ -1441,16 +1441,25 @@
       battery: (typeof navigator.getBattery === 'function') ? 'idle' : 'unsupported',
     },
 
-    // Sensor readings
+    // Sensor readings & 3D gravity calibration (defaults to TRUE PHYSICAL FLAT 0°, 0°!)
     rawBeta: 0,
     rawGamma: 0,
-    calBeta: 0,
-    calGamma: 0,
     gyroReceived: false,
+    // Calibrated virtual-flat orthonormal basis: w = -g0 (normal), u = right, v = up
+    calBasis: {
+      ux: 1, uy: 0, uz: 0,
+      vx: 0, vy: 1, vz: 0,
+      wx: 0, wy: 0, wz: 1,
+    },
+    isCustomCalibrated: false,
+    showGravityArrow: true,
+    invertX: false,
+    invertY: false,
     compassHeading: null,
     accelZ: 0,
     accelPeak: 0,
     accelHistory: new Array(90).fill(0),
+    accGEma: { x: 0, y: 0, z: 0, init: false },
     lastShakeCheck: 0,
 
     // Mic blow
@@ -1688,43 +1697,115 @@
   }
 
   /* =========================================================================
-   * 5. SUB-STEPPED PHYSICS ENGINE
+   * 5. SUB-STEPPED PHYSICS ENGINE (3D Gravity Vector — Zero Gimbal Lock!)
    * ========================================================================= */
+  // Compute exact unit downward gravity vector in device screen coords:
+  // +X = right, +Y = top of phone, +Z = out of screen toward user
+  // Derived from W3C intrinsic Z-X'-Y'' rotation R = Rz(a) Rx(beta) Ry(gamma):
+  // g_dev = R^T * (0, 0, -1)^T = (cos(b)*sin(g), -sin(b), -cos(b)*cos(g))
+  function deviceGravityFromEuler(betaDeg, gammaDeg) {
+    const b = (betaDeg * Math.PI) / 180;
+    const g = (gammaDeg * Math.PI) / 180;
+    const cb = Math.cos(b);
+    return {
+      x: cb * Math.sin(g),
+      y: -Math.sin(b),
+      z: -cb * Math.cos(g),
+    };
+  }
+
+  function resetFlatCalibration() {
+    hw.calBasis = { ux: 1, uy: 0, uz: 0, vx: 0, vy: 1, vz: 0, wx: 0, wy: 0, wz: 1 };
+    hw.isCustomCalibrated = false;
+    syncCalibrateButton();
+  }
+
+  function setCustomCalibrationFromCurrent() {
+    const g0 = deviceGravityFromEuler(hw.rawBeta, hw.rawGamma);
+    // Virtual board normal w = -g0 (so g0 projects to zero on the virtual board!)
+    const wx = -g0.x, wy = -g0.y, wz = -g0.z;
+    // Project device +X (1, 0, 0) orthogonal to w to form virtual Right axis u
+    let ux = 1 - wx * wx;
+    let uy = -wx * wy;
+    let uz = -wx * wz;
+    let uLen = Math.hypot(ux, uy, uz);
+    if (uLen < 0.05) {
+      // Edge case: phone held sideways vertically; fallback to projecting +Y
+      ux = -wy * wx;
+      uy = 1 - wy * wy;
+      uz = -wy * wz;
+      uLen = Math.hypot(ux, uy, uz) || 1;
+    }
+    ux /= uLen; uy /= uLen; uz /= uLen;
+    // Virtual Up axis v = w x u (right-handed)
+    const vx = wy * uz - wz * uy;
+    const vy = wz * ux - wx * uz;
+    const vz = wx * uy - wy * ux;
+
+    hw.calBasis = { ux, uy, uz, vx, vy, vz, wx, wy, wz };
+    hw.isCustomCalibrated = true;
+    syncCalibrateButton();
+  }
+
+  function syncCalibrateButton() {
+    const btn = document.getElementById('btn-calibrate');
+    if (!btn) return;
+    btn.textContent = hw.isCustomCalibrated ? '重設 0°' : '設為水平';
+    btn.classList.toggle('active', hw.isCustomCalibrated);
+  }
+
   function updateTiltInput(dt) {
     // Keyboard directional tilt (desktop convenience)
     let kbX = 0, kbY = 0;
-    if (game.keys.has('ArrowLeft') || game.keys.has('KeyA')) kbX -= 22;
-    if (game.keys.has('ArrowRight') || game.keys.has('KeyD')) kbX += 22;
-    if (game.keys.has('ArrowUp') || game.keys.has('KeyW')) kbY -= 22;
-    if (game.keys.has('ArrowDown') || game.keys.has('KeyS')) kbY += 22;
+    if (game.keys.has('ArrowLeft') || game.keys.has('KeyA')) kbX -= 18;
+    if (game.keys.has('ArrowRight') || game.keys.has('KeyD')) kbX += 18;
+    if (game.keys.has('ArrowUp') || game.keys.has('KeyW')) kbY -= 18;
+    if (game.keys.has('ArrowDown') || game.keys.has('KeyS')) kbY += 18;
 
     let targetX = 0;
     let targetY = 0;
 
     if (hw.gyroOn && hw.gyroReceived && !game.pointerActive && kbX === 0 && kbY === 0) {
-      // Adjust for screen orientation angle
+      // Exact 3D gravity vector projected onto calibrated virtual-flat board
+      const g = deviceGravityFromEuler(hw.rawBeta, hw.rawGamma);
+      const cb = hw.calBasis;
+      // Right (+screenX) = g · u ; Down (+screenY) = -(g · v)
+      let gRight = g.x * cb.ux + g.y * cb.uy + g.z * cb.uz;
+      let gDown = -(g.x * cb.vx + g.y * cb.vy + g.z * cb.vz);
+
+      // Adjust for active screen orientation angle
       const angle = (screen.orientation && typeof screen.orientation.angle === 'number')
         ? screen.orientation.angle
         : (typeof window.orientation === 'number' ? window.orientation : 0);
 
-      let dx = hw.rawGamma - hw.calGamma;
-      let dy = hw.rawBeta - hw.calBeta;
-
       if (angle === 90) {
-        [dx, dy] = [dy, -dx];
+        [gRight, gDown] = [gDown, -gRight];
       } else if (angle === -90 || angle === 270) {
-        [dx, dy] = [-dy, dx];
+        [gRight, gDown] = [-gDown, gRight];
       } else if (angle === 180) {
-        [dx, dy] = [-dx, -dy];
+        [gRight, gDown] = [-gRight, -gDown];
       }
 
-      // Soft deadzone for steady horizontal resting
-      const dz = 0.65;
-      dx = Math.abs(dx) < dz ? 0 : dx - Math.sign(dx) * dz;
-      dy = Math.abs(dy) < dz ? 0 : dy - Math.sign(dy) * dz;
+      if (hw.invertX) gRight = -gRight;
+      if (hw.invertY) gDown = -gDown;
 
-      targetX = Math.max(-35, Math.min(35, dx * hw.sensitivity));
-      targetY = Math.max(-35, Math.min(35, dy * hw.sensitivity));
+      // Convert projected sine component to equivalent tilt degrees (-45..+45)
+      let degX = (Math.asin(Math.max(-1, Math.min(1, gRight))) * 180) / Math.PI;
+      let degY = (Math.asin(Math.max(-1, Math.min(1, gDown))) * 180) / Math.PI;
+
+      // Gentle deadzone (~1.0°) so resting flat stays calm and steady
+      const dz = 1.0;
+      degX = Math.abs(degX) < dz ? 0 : degX - Math.sign(degX) * dz;
+      degY = Math.abs(degY) < dz ? 0 : degY - Math.sign(degY) * dz;
+
+      // Progressive precision curve: super fine control near 0°, responsive at steep tilt
+      const shape = (d) => {
+        const ad = Math.min(35, Math.abs(d));
+        return Math.sign(d) * Math.pow(ad / 35, 1.18) * 35;
+      };
+
+      targetX = Math.max(-35, Math.min(35, shape(degX) * hw.sensitivity));
+      targetY = Math.max(-35, Math.min(35, shape(degY) * hw.sensitivity));
     } else if (game.pointerActive) {
       targetX = game.manualTiltX;
       targetY = game.manualTiltY;
@@ -1732,12 +1813,11 @@
       targetX = kbX * hw.sensitivity;
       targetY = kbY * hw.sensitivity;
     } else {
-      // Gentle decay back to flat when manual input released
       targetX = 0;
       targetY = 0;
     }
 
-    const smooth = 1 - Math.exp(-16 * dt);
+    const smooth = 1 - Math.exp(-18 * dt);
     game.tiltX += (targetX - game.tiltX) * smooth;
     game.tiltY += (targetY - game.tiltY) * smooth;
   }
@@ -1813,7 +1893,7 @@
     // Sub-stepped integration (4 steps/frame prevents any wall tunneling)
     const SUB = 4;
     const sdt = dt / SUB;
-    const gravityScale = 24.5; // px/s^2 per degree
+    const gravityAccel = 960; // px/s^2 at 90° vertical — weighty, controllable marble feel
 
     for (let s = 0; s < SUB; s++) {
       // Z-axis Hop physics
@@ -1833,22 +1913,22 @@
       }
 
       // Apply gravity from tilt + mic wind
-      const ax = Math.sin((game.tiltX * Math.PI) / 180) * gravityScale * 57.2958;
-      const ay = Math.sin((game.tiltY * Math.PI) / 180) * gravityScale * 57.2958 + windAy;
+      const ax = Math.sin((game.tiltX * Math.PI) / 180) * gravityAccel;
+      const ay = Math.sin((game.tiltY * Math.PI) / 180) * gravityAccel + windAy;
 
       b.vx += ax * sdt;
       b.vy += ay * sdt;
 
-      // Rolling friction (subtle on lacquered wood)
-      const drag = Math.exp((b.z > 1 ? -0.35 : -0.92) * sdt);
+      // Balanced rolling friction so marble glides naturally yet brakes cleanly
+      const drag = Math.exp((b.z > 1 ? -0.35 : -1.35) * sdt);
       b.vx *= drag;
       b.vy *= drag;
 
       // Clamp max velocity
       const spd = Math.hypot(b.vx, b.vy);
-      if (spd > 440) {
-        b.vx = (b.vx / spd) * 440;
-        b.vy = (b.vy / spd) * 440;
+      if (spd > 360) {
+        b.vx = (b.vx / spd) * 360;
+        b.vy = (b.vy / spd) * 360;
       }
 
       b.x += b.vx * sdt;
@@ -2276,7 +2356,41 @@
       ctx.fillRect(0, 0, BOARD_W, BOARD_H);
     }
 
-    // 10. Manual touch drag visual cue (when dragging on desktop/touch fallback)
+    // 10. Live Gravity Direction Vector around Steel Marble (visual tilt verification)
+    if (hw.showGravityArrow && game.started && game.state === 'playing') {
+      const tMag = Math.hypot(game.tiltX, game.tiltY);
+      if (tMag > 1.5) {
+        const ang = Math.atan2(game.tiltY, game.tiltX);
+        const len = Math.min(28, 13 + tMag * 0.65);
+        const startX = b.x + Math.cos(ang) * (BALL_R + 3);
+        const startY = b.y + Math.sin(ang) * (BALL_R + 3);
+        const endX = b.x + Math.cos(ang) * (BALL_R + len);
+        const endY = b.y + Math.sin(ang) * (BALL_R + len);
+        const alpha = Math.min(0.85, 0.25 + tMag * 0.03);
+
+        ctx.save();
+        ctx.strokeStyle = `rgba(255, 214, 165, ${alpha.toFixed(2)})`;
+        ctx.fillStyle = `rgba(255, 168, 86, ${alpha.toFixed(2)})`;
+        ctx.lineWidth = 2.2;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(startX, startY);
+        ctx.lineTo(endX, endY);
+        ctx.stroke();
+
+        // Arrowhead
+        const head = 5.5;
+        ctx.beginPath();
+        ctx.moveTo(endX, endY);
+        ctx.lineTo(endX - head * Math.cos(ang - 0.55), endY - head * Math.sin(ang - 0.55));
+        ctx.lineTo(endX - head * Math.cos(ang + 0.55), endY - head * Math.sin(ang + 0.55));
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    // 11. Manual touch drag visual cue (when dragging on desktop/touch fallback)
     if (game.pointerActive) {
       const cx0 = BOARD_W / 2, cy0 = BOARD_H / 2;
       ctx.save();
@@ -2410,31 +2524,46 @@
    * 7. MOBILE HARDWARE INTEGRATIONS (GYRO, MOTION, WAKELOCK, MIC, CAM, ETC.)
    * ========================================================================= */
   function handleOrientation(e) {
-    if (typeof e.beta === 'number' && typeof e.gamma === 'number') {
-      if (!hw.gyroReceived) {
-        hw.gyroReceived = true;
-        hw.calBeta = e.beta;
-        hw.calGamma = e.gamma;
-        hw.status.gyro = 'active';
-        updateHardwareUI();
-      }
+    if (typeof e.beta === 'number' && typeof e.gamma === 'number' && !Number.isNaN(e.beta) && !Number.isNaN(e.gamma)) {
       hw.rawBeta = e.beta;
       hw.rawGamma = e.gamma;
+      if (!hw.gyroReceived) {
+        hw.gyroReceived = true;
+        hw.status.gyro = 'active';
+        // Keep TRUE PHYSICAL FLAT (0°, 0°) by default — never auto-zero to a tilted tap posture!
+        syncCalibrateButton();
+        updateHardwareUI();
+      }
     }
 
-    // Compass heading (iOS webkitCompassHeading or Android absolute alpha)
+    // iOS Safari exposes magnetic compass heading directly on deviceorientation
     if (typeof e.webkitCompassHeading === 'number' && !Number.isNaN(e.webkitCompassHeading)) {
       hw.compassHeading = e.webkitCompassHeading;
       if (hw.status.compass === 'idle') {
         hw.status.compass = 'active';
         updateHardwareUI();
       }
-    } else if (e.absolute && typeof e.alpha === 'number') {
+    }
+  }
+
+  // Separate listener for Android deviceorientationabsolute: ONLY updates compass heading
+  // (never fights deviceorientation's fused tilt stream!)
+  function handleAbsoluteOrientation(e) {
+    if (typeof e.alpha === 'number' && !Number.isNaN(e.alpha)) {
       hw.compassHeading = (360 - e.alpha) % 360;
       if (hw.status.compass === 'idle') {
         hw.status.compass = 'active';
         updateHardwareUI();
       }
+    }
+    // Fallback only if standard deviceorientation never delivered beta/gamma
+    if (!hw.gyroReceived && typeof e.beta === 'number' && typeof e.gamma === 'number') {
+      hw.rawBeta = e.beta;
+      hw.rawGamma = e.gamma;
+      hw.gyroReceived = true;
+      hw.status.gyro = 'active';
+      syncCalibrateButton();
+      updateHardwareUI();
     }
   }
 
@@ -2452,9 +2581,21 @@
         updateHardwareUI();
       }
     } else if (accG && typeof accG.z === 'number') {
-      // Fallback high-pass estimate when linear acceleration isn't separated
-      zLin = accG.z - 9.81;
-      totalLin = Math.abs(Math.hypot(accG.x || 0, accG.y || 0, accG.z || 0) - 9.81);
+      // Proper 3D EMA high-pass filter to separate gravity at ANY angle & on both iOS/Android
+      const gx0 = accG.x || 0, gy0 = accG.y || 0, gz0 = accG.z || 0;
+      if (!hw.accGEma.init) {
+        hw.accGEma = { x: gx0, y: gy0, z: gz0, init: true };
+      } else {
+        const a = 0.85;
+        hw.accGEma.x = a * hw.accGEma.x + (1 - a) * gx0;
+        hw.accGEma.y = a * hw.accGEma.y + (1 - a) * gy0;
+        hw.accGEma.z = a * hw.accGEma.z + (1 - a) * gz0;
+      }
+      const lx = gx0 - hw.accGEma.x;
+      const ly = gy0 - hw.accGEma.y;
+      const lz = gz0 - hw.accGEma.z;
+      zLin = lz;
+      totalLin = Math.hypot(lx, ly, lz);
       if (hw.status.motion !== 'active') {
         hw.status.motion = 'active';
         updateHardwareUI();
@@ -2474,7 +2615,7 @@
       triggerHop('accel');
     }
 
-    // Hard shake (> 27 m/s^2) -> Quick Restart Level
+    // Hard shake (> 28 m/s^2) -> Quick Restart Level
     const now = performance.now();
     if (totalLin > 28 && now - hw.lastShakeCheck > 1600 && game.started && !game.paused) {
       hw.lastShakeCheck = now;
@@ -2512,7 +2653,7 @@
       if (!orientationBound) {
         orientationBound = true;
         window.addEventListener('deviceorientation', handleOrientation, true);
-        window.addEventListener('deviceorientationabsolute', handleOrientation, true);
+        window.addEventListener('deviceorientationabsolute', handleAbsoluteOrientation, true);
         window.addEventListener('devicemotion', handleMotion, true);
       }
       return true;
@@ -2779,18 +2920,43 @@
     const items = [
       {
         id: 'gyro',
-        title: '陀螺儀傾斜控制',
-        desc: '讀取 DeviceOrientation 傾斜角控制滾珠，支援水平歸零校準。',
+        title: '陀螺儀傾斜控制（3D 重力投影）',
+        desc: '以無萬向鎖 3D 重力向量計算傾角，預設真實水平 0°；也可隨時自訂斜拿基準。',
         st: hw.status.gyro,
         on: hw.gyroOn && hw.gyroReceived,
         btnText: hw.gyroReceived ? (hw.gyroOn ? '已開啟' : '已關閉') : '請求授權',
         action: async () => {
           if (!hw.gyroReceived) {
             await requestMotionAndGyro();
-            showToast(hw.gyroReceived ? '陀螺儀已連線' : '等待感測器訊號（桌面端請用滑鼠拖曳）');
+            showToast(hw.gyroReceived ? '陀螺儀已連線（真實水平 0°）' : '等待感測器訊號（桌面端請用滑鼠拖曳）');
           } else {
             hw.gyroOn = !hw.gyroOn;
           }
+          updateHardwareUI();
+        }
+      },
+      {
+        id: 'garrow',
+        title: '鋼珠重力方向箭頭',
+        desc: '在鋼珠旁即時顯示目前偵測到的重力拉動方向與力道，方便直覺確認傾角。',
+        st: 'active',
+        on: hw.showGravityArrow,
+        btnText: hw.showGravityArrow ? '顯示中' : '已隱藏',
+        action: () => { hw.showGravityArrow = !hw.showGravityArrow; updateHardwareUI(); }
+      },
+      {
+        id: 'invertxy',
+        title: '軸向反轉修正（特規機型用）',
+        desc: `若特定手機左右或上下方向顛倒，可一鍵切換（目前：X ${hw.invertX ? '反轉' : '正常'} / Y ${hw.invertY ? '反轉' : '正常'}）。`,
+        st: 'active',
+        on: hw.invertX || hw.invertY,
+        btnText: hw.invertX && hw.invertY ? 'XY 反轉' : hw.invertX ? '僅 X 反轉' : hw.invertY ? '僅 Y 反轉' : '正常方向',
+        action: () => {
+          // Cycle: Normal -> Invert X -> Invert Y -> Invert Both -> Normal
+          if (!hw.invertX && !hw.invertY) { hw.invertX = true; }
+          else if (hw.invertX && !hw.invertY) { hw.invertX = false; hw.invertY = true; }
+          else if (!hw.invertX && hw.invertY) { hw.invertX = true; hw.invertY = true; }
+          else { hw.invertX = false; hw.invertY = false; }
           updateHardwareUI();
         }
       },
@@ -3134,10 +3300,16 @@
 
   document.getElementById('btn-calibrate').addEventListener('click', () => {
     if (hw.gyroReceived) {
-      hw.calBeta = hw.rawBeta;
-      hw.calGamma = hw.rawGamma;
-      triggerHaptic(14);
-      showToast(`已將目前握持姿態設為水平歸零 (${hw.calBeta.toFixed(0)}°, ${hw.calGamma.toFixed(0)}°)`);
+      if (hw.isCustomCalibrated) {
+        resetFlatCalibration();
+        triggerHaptic(12);
+        showToast('已重設為真實水平 0°（平放手機即靜止）');
+      } else {
+        setCustomCalibrationFromCurrent();
+        triggerHaptic(18);
+        showToast('已將目前握持角度設為水平 0°（再按一次可回復真實水平）');
+      }
+      updateHardwareUI();
     } else {
       requestMotionAndGyro().then(ok => {
         if (!ok) showToast('尚未收到陀螺儀訊號（桌面端請直接拖曳木板）');
