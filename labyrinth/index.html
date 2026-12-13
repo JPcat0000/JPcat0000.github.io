@@ -930,6 +930,16 @@
 
         <div class="scope-card">
           <div class="scope-head">
+            <span>即時重力感測來源與原始讀值</span>
+            <strong id="tel-src">待偵測</strong>
+          </div>
+          <div id="tel-raw-vec" style="font-family:var(--font-mono);font-size:11px;color:var(--ink-muted);line-height:1.55">
+            Gravity/accG: --<br />Euler (β, γ): --
+          </div>
+        </div>
+
+        <div class="scope-card">
+          <div class="scope-head">
             <span>Z 軸線性加速度即時波形（輕敲機背可觸發微跳）</span>
             <strong id="tel-gpeak">0.00 G</strong>
           </div>
@@ -1445,7 +1455,15 @@
     rawBeta: 0,
     rawGamma: 0,
     gyroReceived: false,
-    // Calibrated virtual-flat orthonormal basis: w = -g0 (normal), u = right, v = up
+    tiltSourcePref: 'auto', // 'auto' | 'accg' | 'euler'
+    activeTiltSource: 'none', // 'GravitySensor' | 'accG 3D' | 'Euler βγ' | 'none'
+    gravitySensor: null,
+    // Native W3C GravitySensor (already in screen frame, flat face-up = (0,0,+9.81))
+    gravVec: { x: 0, y: 0, z: -1, rawX: 0, rawY: 0, rawZ: 0, ready: false },
+    // DeviceMotion accelerationIncludingGravity low-pass filtered 3D gravity vector
+    accGVec: { x: 0, y: 0, z: -1, rawX: 0, rawY: 0, rawZ: 0, lpX: 0, lpY: 0, lpZ: 0, ready: false, sign: isIOS ? 1 : -1, signLocked: false },
+    tiltedStartHintShown: false,
+    // Calibrated virtual-flat orthonormal basis in SCREEN coords: w = -g0 (normal), u = right, v = up
     calBasis: {
       ux: 1, uy: 0, uz: 0,
       vx: 0, vy: 1, vz: 0,
@@ -1714,6 +1732,43 @@
     };
   }
 
+  function rotateDeviceVecToScreen(x, y, z) {
+    const angle = (screen.orientation && typeof screen.orientation.angle === 'number')
+      ? screen.orientation.angle
+      : (typeof window.orientation === 'number' ? window.orientation : 0);
+    if (angle === 90) return { x: -y, y: x, z };
+    if (angle === -90 || angle === 270) return { x: y, y: -x, z };
+    if (angle === 180) return { x: -x, y: -y, z };
+    return { x, y, z };
+  }
+
+  // Returns exact unit downward gravity vector in SCREEN coords (+X right, +Y top, +Z out of screen):
+  // Priority 1: W3C GravitySensor (native Android TYPE_GRAVITY, already screen-frame, zero Euler bugs!)
+  // Priority 2: DeviceMotion accelerationIncludingGravity (3D MEMS accelerometer, auto Android/iOS sign!)
+  // Priority 3: DeviceOrientationEvent (beta, gamma) fallback
+  function getLiveScreenGravity() {
+    const pref = hw.tiltSourcePref;
+    if ((pref === 'auto' || pref === 'gravity') && hw.gravVec.ready) {
+      hw.activeTiltSource = 'GravitySensor';
+      return { x: hw.gravVec.x, y: hw.gravVec.y, z: hw.gravVec.z };
+    }
+    if ((pref === 'auto' || pref === 'accg') && hw.accGVec.ready) {
+      hw.activeTiltSource = 'accG 3D';
+      return rotateDeviceVecToScreen(hw.accGVec.x, hw.accGVec.y, hw.accGVec.z);
+    }
+    if (hw.gyroReceived) {
+      hw.activeTiltSource = 'Euler βγ';
+      const g = deviceGravityFromEuler(hw.rawBeta, hw.rawGamma);
+      return rotateDeviceVecToScreen(g.x, g.y, g.z);
+    }
+    hw.activeTiltSource = 'none';
+    return null;
+  }
+
+  function hasAnyTiltSensor() {
+    return hw.gravVec.ready || hw.accGVec.ready || hw.gyroReceived;
+  }
+
   function resetFlatCalibration() {
     hw.calBasis = { ux: 1, uy: 0, uz: 0, vx: 0, vy: 1, vz: 0, wx: 0, wy: 0, wz: 1 };
     hw.isCustomCalibrated = false;
@@ -1721,16 +1776,16 @@
   }
 
   function setCustomCalibrationFromCurrent() {
-    const g0 = deviceGravityFromEuler(hw.rawBeta, hw.rawGamma);
+    const g0 = getLiveScreenGravity();
+    if (!g0) return;
     // Virtual board normal w = -g0 (so g0 projects to zero on the virtual board!)
     const wx = -g0.x, wy = -g0.y, wz = -g0.z;
-    // Project device +X (1, 0, 0) orthogonal to w to form virtual Right axis u
+    // Project screen +X (1, 0, 0) orthogonal to w to form virtual Right axis u
     let ux = 1 - wx * wx;
     let uy = -wx * wy;
     let uz = -wx * wz;
     let uLen = Math.hypot(ux, uy, uz);
     if (uLen < 0.05) {
-      // Edge case: phone held sideways vertically; fallback to projecting +Y
       ux = -wy * wx;
       uy = 1 - wy * wy;
       uz = -wy * wz;
@@ -1765,33 +1820,26 @@
     let targetX = 0;
     let targetY = 0;
 
-    if (hw.gyroOn && hw.gyroReceived && !game.pointerActive && kbX === 0 && kbY === 0) {
-      // Exact 3D gravity vector projected onto calibrated virtual-flat board
-      const g = deviceGravityFromEuler(hw.rawBeta, hw.rawGamma);
+    const liveG = (hw.gyroOn && !game.pointerActive && kbX === 0 && kbY === 0) ? getLiveScreenGravity() : null;
+
+    if (liveG) {
       const cb = hw.calBasis;
       // Right (+screenX) = g · u ; Down (+screenY) = -(g · v)
-      let gRight = g.x * cb.ux + g.y * cb.uy + g.z * cb.uz;
-      let gDown = -(g.x * cb.vx + g.y * cb.vy + g.z * cb.vz);
-
-      // Adjust for active screen orientation angle
-      const angle = (screen.orientation && typeof screen.orientation.angle === 'number')
-        ? screen.orientation.angle
-        : (typeof window.orientation === 'number' ? window.orientation : 0);
-
-      if (angle === 90) {
-        [gRight, gDown] = [gDown, -gRight];
-      } else if (angle === -90 || angle === 270) {
-        [gRight, gDown] = [-gDown, gRight];
-      } else if (angle === 180) {
-        [gRight, gDown] = [-gRight, -gDown];
-      }
+      let gRight = liveG.x * cb.ux + liveG.y * cb.uy + liveG.z * cb.uz;
+      let gDown = -(liveG.x * cb.vx + liveG.y * cb.vy + liveG.z * cb.vz);
 
       if (hw.invertX) gRight = -gRight;
       if (hw.invertY) gDown = -gDown;
 
-      // Convert projected sine component to equivalent tilt degrees (-45..+45)
+      // Convert projected sine component to equivalent tilt degrees (-90..+90)
       let degX = (Math.asin(Math.max(-1, Math.min(1, gRight))) * 180) / Math.PI;
       let degY = (Math.asin(Math.max(-1, Math.min(1, gDown))) * 180) / Math.PI;
+
+      // Helpful one-time posture hint if user holds phone steeply tilted without calibrating
+      if (!hw.tiltedStartHintShown && !hw.isCustomCalibrated && game.started && game.elapsedMs > 900 && Math.abs(degY) > 24) {
+        hw.tiltedStartHintShown = true;
+        showToast(`目前手機仰角 ${degY > 0 ? '+' : ''}${Math.round(degY)}°：平放即水平，若想斜拿遊玩請點左下「設為水平」`);
+      }
 
       // Gentle deadzone (~1.0°) so resting flat stays calm and steady
       const dz = 1.0;
@@ -2573,6 +2621,45 @@
     let zLin = 0;
     let totalLin = 0;
 
+    // 1) Continuously capture 3D gravity vector from hardware MEMS accelerometer (accelerationIncludingGravity)
+    if (accG && typeof accG.x === 'number' && typeof accG.y === 'number' && typeof accG.z === 'number') {
+      const rx = accG.x, ry = accG.y, rz = accG.z;
+      hw.accGVec.rawX = rx;
+      hw.accGVec.rawY = ry;
+      hw.accGVec.rawZ = rz;
+
+      // Auto-verify Android (flat face-up z ≈ +9.8 -> sign = -1) vs iOS (flat face-up z ≈ -9.8 -> sign = +1)
+      if (!hw.accGVec.signLocked && Math.abs(rz) > 4.0) {
+        hw.accGVec.sign = rz > 0 ? -1 : 1;
+        hw.accGVec.signLocked = true;
+      }
+
+      if (!hw.accGVec.ready) {
+        hw.accGVec.lpX = rx;
+        hw.accGVec.lpY = ry;
+        hw.accGVec.lpZ = rz;
+        hw.accGVec.ready = true;
+        if (hw.status.gyro !== 'active') {
+          hw.status.gyro = 'active';
+          syncCalibrateButton();
+          updateHardwareUI();
+        }
+      } else {
+        // Gentle low-pass removes hand tremor while preserving crisp ~30ms tilt response
+        const alphaLP = 0.28;
+        hw.accGVec.lpX += (rx - hw.accGVec.lpX) * alphaLP;
+        hw.accGVec.lpY += (ry - hw.accGVec.lpY) * alphaLP;
+        hw.accGVec.lpZ += (rz - hw.accGVec.lpZ) * alphaLP;
+      }
+
+      const len = Math.hypot(hw.accGVec.lpX, hw.accGVec.lpY, hw.accGVec.lpZ) || 9.81;
+      const s = hw.accGVec.sign;
+      hw.accGVec.x = (s * hw.accGVec.lpX) / len;
+      hw.accGVec.y = (s * hw.accGVec.lpY) / len;
+      hw.accGVec.z = (s * hw.accGVec.lpZ) / len;
+    }
+
+    // 2) Linear acceleration for Z-axis tap-hop & hard shake restart
     if (acc && typeof acc.z === 'number' && (acc.x !== null || acc.y !== null || acc.z !== null)) {
       zLin = acc.z;
       totalLin = Math.hypot(acc.x || 0, acc.y || 0, acc.z || 0);
@@ -2625,16 +2712,47 @@
     }
   }
 
+  function tryStartNativeGravitySensor() {
+    if (hw.gravitySensor || !('GravitySensor' in window)) return;
+    try {
+      const gs = new window.GravitySensor({ frequency: 60, referenceFrame: 'screen' });
+      gs.addEventListener('reading', () => {
+        if (typeof gs.x !== 'number' || typeof gs.y !== 'number' || typeof gs.z !== 'number') return;
+        hw.gravVec.rawX = gs.x;
+        hw.gravVec.rawY = gs.y;
+        hw.gravVec.rawZ = gs.z;
+        const len = Math.hypot(gs.x, gs.y, gs.z) || 9.81;
+        // W3C GravitySensor flat face-up = (0, 0, +9.81) -> negate to get downward Earth gravity vector
+        hw.gravVec.x = -gs.x / len;
+        hw.gravVec.y = -gs.y / len;
+        hw.gravVec.z = -gs.z / len;
+        if (!hw.gravVec.ready) {
+          hw.gravVec.ready = true;
+          hw.status.gyro = 'active';
+          syncCalibrateButton();
+          updateHardwareUI();
+        }
+      });
+      gs.addEventListener('error', () => {
+        hw.gravVec.ready = false;
+      });
+      gs.start();
+      hw.gravitySensor = gs;
+    } catch (_) {
+      // Gracefully fall back to DeviceMotion accelerationIncludingGravity / DeviceOrientation
+    }
+  }
+
   let orientationBound = false;
   async function requestMotionAndGyro() {
-    if (!('DeviceOrientationEvent' in window)) {
+    if (!('DeviceOrientationEvent' in window) && !('DeviceMotionEvent' in window) && !('GravitySensor' in window)) {
       hw.status.gyro = 'unsupported';
       hw.status.motion = 'unsupported';
       updateHardwareUI();
       return false;
     }
     try {
-      if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+      if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
         const res = await DeviceOrientationEvent.requestPermission();
         if (res !== 'granted') {
           hw.status.gyro = 'denied';
@@ -2655,6 +2773,7 @@
         window.addEventListener('deviceorientation', handleOrientation, true);
         window.addEventListener('deviceorientationabsolute', handleAbsoluteOrientation, true);
         window.addEventListener('devicemotion', handleMotion, true);
+        tryStartNativeGravitySensor();
       }
       return true;
     } catch (err) {
@@ -2920,19 +3039,33 @@
     const items = [
       {
         id: 'gyro',
-        title: '陀螺儀傾斜控制（3D 重力投影）',
-        desc: '以無萬向鎖 3D 重力向量計算傾角，預設真實水平 0°；也可隨時自訂斜拿基準。',
+        title: '重力傾斜感測控制（3D 硬體重力）',
+        desc: `優先使用硬體 3D 重力感測器（GravitySensor → accG → βγ），目前來源：${hw.activeTiltSource}。`,
         st: hw.status.gyro,
-        on: hw.gyroOn && hw.gyroReceived,
-        btnText: hw.gyroReceived ? (hw.gyroOn ? '已開啟' : '已關閉') : '請求授權',
+        on: hw.gyroOn && hasAnyTiltSensor(),
+        btnText: hasAnyTiltSensor() ? (hw.gyroOn ? '已開啟' : '已關閉') : '請求授權',
         action: async () => {
-          if (!hw.gyroReceived) {
+          if (!hasAnyTiltSensor()) {
             await requestMotionAndGyro();
-            showToast(hw.gyroReceived ? '陀螺儀已連線（真實水平 0°）' : '等待感測器訊號（桌面端請用滑鼠拖曳）');
+            showToast(hasAnyTiltSensor() ? `感測器已連線（${hw.activeTiltSource}）` : '等待感測器訊號（桌面端請用滑鼠拖曳）');
           } else {
             hw.gyroOn = !hw.gyroOn;
           }
           updateHardwareUI();
+        }
+      },
+      {
+        id: 'tiltsrc',
+        title: '傾斜感測演算法來源',
+        desc: '可即時對比「自動 (GravitySensor/accG 3D)」、「純加速度計 accG」或「歐拉角 βγ」。',
+        st: hasAnyTiltSensor() ? 'active' : 'idle',
+        on: hw.tiltSourcePref !== 'euler',
+        btnText: hw.tiltSourcePref === 'auto' ? '自動 3D 重力' : hw.tiltSourcePref === 'accg' ? '加速度 accG' : '歐拉角 βγ',
+        action: () => {
+          hw.tiltSourcePref = hw.tiltSourcePref === 'auto' ? 'accg' : hw.tiltSourcePref === 'accg' ? 'euler' : 'auto';
+          resetFlatCalibration();
+          updateHardwareUI();
+          showToast(`已切換感測來源：${hw.tiltSourcePref === 'auto' ? '自動 3D 重力' : hw.tiltSourcePref === 'accg' ? '加速度 accG' : '歐拉角 βγ'}`);
         }
       },
       {
@@ -3134,6 +3267,14 @@
       document.getElementById('hud-time').textContent = formatTime(game.elapsedMs);
     }
 
+    // Live compact tilt angle right next to bottom bubble when sensor is driving tilt
+    const modeEl = document.getElementById('mini-input-mode');
+    if (hw.gyroOn && hasAnyTiltSensor() && !game.pointerActive) {
+      const rx = Math.round(game.tiltX);
+      const ry = Math.round(game.tiltY);
+      modeEl.textContent = `${rx >= 0 ? '+' : ''}${rx}° / ${ry >= 0 ? '+' : ''}${ry}°`;
+    }
+
     // Only repaint detailed drawer elements if drawer is open
     if (!document.getElementById('lab-drawer').classList.contains('open')) return;
 
@@ -3149,6 +3290,24 @@
     document.getElementById('tel-fps-bat').textContent =
       `${hw.fps} Hz${hw.batteryText ? ' · ' + hw.batteryText : ''}`;
     document.getElementById('tel-gpeak').textContent = `${hw.accelPeak.toFixed(2)} G`;
+
+    // Raw sensor vector diagnostics
+    const srcEl = document.getElementById('tel-src');
+    const rawEl = document.getElementById('tel-raw-vec');
+    if (srcEl && rawEl) {
+      srcEl.textContent = hw.activeTiltSource !== 'none'
+        ? `${hw.activeTiltSource}${hw.isCustomCalibrated ? ' · 自訂水平' : ' · 真實 0°'}`
+        : '無感測訊號';
+      const gLine = hw.gravVec.ready
+        ? `GravitySensor: (${hw.gravVec.rawX.toFixed(2)}, ${hw.gravVec.rawY.toFixed(2)}, ${hw.gravVec.rawZ.toFixed(2)})`
+        : hw.accGVec.ready
+          ? `accG (s=${hw.accGVec.sign > 0 ? '+1' : '-1'}): (${hw.accGVec.rawX.toFixed(2)}, ${hw.accGVec.rawY.toFixed(2)}, ${hw.accGVec.rawZ.toFixed(2)})`
+          : 'Gravity/accG: 無訊號';
+      const eLine = hw.gyroReceived
+        ? `Euler (β, γ): (${hw.rawBeta.toFixed(1)}°, ${hw.rawGamma.toFixed(1)}°) · scr=${(screen.orientation && screen.orientation.angle) || 0}°`
+        : 'Euler (β, γ): 無訊號';
+      rawEl.innerHTML = `${gLine}<br />${eLine}`;
+    }
 
     // Mic & Ambient bars
     document.getElementById('tel-mic').textContent = hw.micBlowOn
@@ -3299,7 +3458,7 @@
   });
 
   document.getElementById('btn-calibrate').addEventListener('click', () => {
-    if (hw.gyroReceived) {
+    if (hasAnyTiltSensor()) {
       if (hw.isCustomCalibrated) {
         resetFlatCalibration();
         triggerHaptic(12);
@@ -3312,7 +3471,7 @@
       updateHardwareUI();
     } else {
       requestMotionAndGyro().then(ok => {
-        if (!ok) showToast('尚未收到陀螺儀訊號（桌面端請直接拖曳木板）');
+        if (!ok) showToast('尚未收到感測器訊號（桌面端請直接拖曳木板）');
       });
     }
   });
