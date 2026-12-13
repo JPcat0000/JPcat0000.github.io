@@ -1540,11 +1540,12 @@
     micLevel: 0, // 0..1
     micBlowStrength: 0, // 0..1
 
-    // Voice control (Web Speech API)
+    // Voice control (Web Speech API — discrete step-by-step nudges)
     voiceRec: null,
     voiceTiltX: 0,
     voiceTiltY: 0,
-    voiceSpeedDeg: 14, // gentle controllable rolling tilt angle
+    voiceStepPreset: 1, // 0: 小步 (~0.45格), 1: 標準步 (~0.9格), 2: 大步 (~1.4格)
+    voiceStepUntil: 0,
     voiceBrakeUntil: 0,
     voiceLastResultIdx: -1,
     voiceLastMatchEnd: 0,
@@ -1887,8 +1888,15 @@
     const liveG = (!hw.voiceOn && hw.gyroOn && !game.pointerActive && kbX === 0 && kbY === 0) ? getLiveScreenGravity() : null;
 
     if (hw.voiceOn && !game.pointerActive && kbX === 0 && kbY === 0) {
-      targetX = hw.voiceTiltX;
-      targetY = hw.voiceTiltY;
+      if (performance.now() < hw.voiceStepUntil) {
+        targetX = hw.voiceTiltX;
+        targetY = hw.voiceTiltY;
+      } else {
+        hw.voiceTiltX = 0;
+        hw.voiceTiltY = 0;
+        targetX = 0;
+        targetY = 0;
+      }
     } else if (liveG) {
       const cb = hw.calBasis;
       // Right (+screenX) = g · u ; Down (+screenY) = -(g · v)
@@ -2040,7 +2048,10 @@
     const SUB = 4;
     const sdt = dt / SUB;
     const gravityAccel = 960; // px/s^2 at 90° vertical — weighty, controllable marble feel
-    const voiceBraking = hw.voiceOn && performance.now() < hw.voiceBrakeUntil;
+    const nowPerf = performance.now();
+    const voiceDriving = hw.voiceOn && nowPerf < hw.voiceStepUntil;
+    const voiceBraking = hw.voiceOn && !voiceDriving && nowPerf < hw.voiceBrakeUntil;
+    const voiceIdleHold = hw.voiceOn && !voiceDriving && !voiceBraking && !game.pointerActive;
 
     for (let s = 0; s < SUB; s++) {
       // Z-axis Hop physics
@@ -2066,15 +2077,18 @@
       b.vx += ax * sdt;
       b.vy += ay * sdt;
 
-      // Balanced rolling friction (strong crisp brake when voice says "停"!)
-      const dragRate = b.z > 1 ? -0.35 : (voiceBraking ? -9.5 : -1.35);
+      // Balanced rolling friction (crisp auto-brake & steady hold after each discrete voice step)
+      const dragRate = b.z > 1 ? -0.35 : (voiceBraking ? -9.5 : (voiceIdleHold ? -5.5 : -1.35));
       const drag = Math.exp(dragRate * sdt);
       b.vx *= drag;
       b.vy *= drag;
 
-      // Clamp max velocity
+      // Snap tiny residual creep to 0 once voice step has stopped so marble waits cleanly
       const spd = Math.hypot(b.vx, b.vy);
-      if (spd > 360) {
+      if ((voiceBraking || voiceIdleHold) && spd < 3.5 && b.z <= 0.5) {
+        b.vx = 0;
+        b.vy = 0;
+      } else if (spd > 360) {
         b.vx = (b.vx / spd) * 360;
         b.vy = (b.vy / spd) * 360;
       }
@@ -3005,13 +3019,19 @@
     hw.micBlowStrength = avg > 0.24 ? Math.min(1, (avg - 0.24) / 0.42) : 0;
   }
 
-  // Optional Feature: Voice Control (Web Speech API — interim low-latency incremental parser)
+  // Optional Feature: Voice Control (Web Speech API — discrete step-by-step nudges!)
+  const VOICE_STEPS = [
+    { name: '小步',   deg: 18, driveMs: 300, brakeMs: 420 }, // ~0.45 格（過洞微調）
+    { name: '標準步', deg: 22, driveMs: 420, brakeMs: 460 }, // ~0.85 格（單步走停）
+    { name: '大步',   deg: 26, driveMs: 540, brakeMs: 520 }, // ~1.4 格（長廊推進）
+  ];
+
   const VOICE_RULES = [
     { cmd: 'reset', label: '重來', re: /(重來|重新開始|重新|restart|reset)/gi },
     { cmd: 'stop',  label: '煞車停止', re: /(煞車|剎車|不要動|停止|站住|停|stop|brake|halt)/gi },
     { cmd: 'hop',   label: '微跳', re: /(起跳|微跳|跳躍|跳|jump|hop)/gi },
-    { cmd: 'fast',  label: '加速', re: /(快一點|加速|快|fast|faster)/gi },
-    { cmd: 'slow',  label: '減速', re: /(慢一點|減速|慢|slow|slower)/gi },
+    { cmd: 'fast',  label: '大步', re: /(大步|快一點|加速|快|big|fast)/gi },
+    { cmd: 'slow',  label: '小步', re: /(小步|慢一點|減速|慢|small|slow)/gi },
     { cmd: 'up',    label: '向上', re: /(往上|上面|向上|往前|上|尚|up|north)/gi },
     { cmd: 'down',  label: '向下', re: /(往下|下面|向下|往後|下|夏|down|south)/gi },
     { cmd: 'left',  label: '向左', re: /(往左|左邊|向左|左|做|坐|昨|left|west)/gi },
@@ -3027,41 +3047,54 @@
     if (btn) btn.classList.toggle('active', !!active);
   }
 
+  function triggerVoiceStep(dxDir, dyDir) {
+    const preset = VOICE_STEPS[hw.voiceStepPreset] || VOICE_STEPS[1];
+    const now = performance.now();
+    // Damp orthogonal drift so each step tracks cleanly straight along corridors
+    if (dxDir !== 0) game.ball.vy *= 0.2;
+    if (dyDir !== 0) game.ball.vx *= 0.2;
+    hw.voiceTiltX = dxDir * preset.deg;
+    hw.voiceTiltY = dyDir * preset.deg;
+    hw.voiceStepUntil = now + preset.driveMs;
+    hw.voiceBrakeUntil = now + preset.driveMs + preset.brakeMs;
+    return preset;
+  }
+
   function applyVoiceCommand(cmd, heardWord) {
-    const d = hw.voiceSpeedDeg;
     let label = '';
     switch (cmd) {
-      case 'up':
-        hw.voiceTiltX = 0; hw.voiceTiltY = -d; hw.voiceBrakeUntil = 0;
-        label = `↑ 向上 (${d}°)`; break;
-      case 'down':
-        hw.voiceTiltX = 0; hw.voiceTiltY = d; hw.voiceBrakeUntil = 0;
-        label = `↓ 向下 (${d}°)`; break;
-      case 'left':
-        hw.voiceTiltX = -d; hw.voiceTiltY = 0; hw.voiceBrakeUntil = 0;
-        label = `← 向左 (${d}°)`; break;
-      case 'right':
-        hw.voiceTiltX = d; hw.voiceTiltY = 0; hw.voiceBrakeUntil = 0;
-        label = `→ 向右 (${d}°)`; break;
+      case 'up': {
+        const p = triggerVoiceStep(0, -1);
+        label = `↑ 往上一步 (${p.name})`; break;
+      }
+      case 'down': {
+        const p = triggerVoiceStep(0, 1);
+        label = `↓ 往下一步 (${p.name})`; break;
+      }
+      case 'left': {
+        const p = triggerVoiceStep(-1, 0);
+        label = `← 往左一步 (${p.name})`; break;
+      }
+      case 'right': {
+        const p = triggerVoiceStep(1, 0);
+        label = `→ 往右一步 (${p.name})`; break;
+      }
       case 'stop':
         hw.voiceTiltX = 0; hw.voiceTiltY = 0;
+        hw.voiceStepUntil = 0;
         hw.voiceBrakeUntil = performance.now() + 650;
-        label = '■ 急煞停止'; break;
+        label = '■ 立即煞停'; break;
       case 'hop':
         triggerHop('voice');
         label = '⤴ 語音微跳'; break;
       case 'fast':
-        hw.voiceSpeedDeg = Math.min(24, hw.voiceSpeedDeg + 5);
-        if (hw.voiceTiltX !== 0) hw.voiceTiltX = Math.sign(hw.voiceTiltX) * hw.voiceSpeedDeg;
-        if (hw.voiceTiltY !== 0) hw.voiceTiltY = Math.sign(hw.voiceTiltY) * hw.voiceSpeedDeg;
-        label = `⚡ 加速 (${hw.voiceSpeedDeg}°)`; break;
+        hw.voiceStepPreset = Math.min(VOICE_STEPS.length - 1, hw.voiceStepPreset + 1);
+        label = `步幅切換：${VOICE_STEPS[hw.voiceStepPreset].name}`; break;
       case 'slow':
-        hw.voiceSpeedDeg = Math.max(8, hw.voiceSpeedDeg - 4);
-        if (hw.voiceTiltX !== 0) hw.voiceTiltX = Math.sign(hw.voiceTiltX) * hw.voiceSpeedDeg;
-        if (hw.voiceTiltY !== 0) hw.voiceTiltY = Math.sign(hw.voiceTiltY) * hw.voiceSpeedDeg;
-        label = `🐢 減速 (${hw.voiceSpeedDeg}°)`; break;
+        hw.voiceStepPreset = Math.max(0, hw.voiceStepPreset - 1);
+        label = `步幅切換：${VOICE_STEPS[hw.voiceStepPreset].name}`; break;
       case 'reset':
-        hw.voiceTiltX = 0; hw.voiceTiltY = 0;
+        hw.voiceTiltX = 0; hw.voiceTiltY = 0; hw.voiceStepUntil = 0;
         loadLevel(game.levelIdx, true);
         label = '↺ 重開本關'; break;
       default:
@@ -3113,6 +3146,7 @@
       hw.voiceOn = false;
       hw.voiceTiltX = 0;
       hw.voiceTiltY = 0;
+      hw.voiceStepUntil = 0;
       hw.voiceBrakeUntil = 0;
       hw.voiceLastResultIdx = -1;
       hw.voiceLastMatchEnd = 0;
@@ -3144,11 +3178,14 @@
     hw.voiceOn = true;
     hw.voiceTiltX = 0;
     hw.voiceTiltY = 0;
+    hw.voiceStepUntil = 0;
+    hw.voiceBrakeUntil = 0;
     hw.voiceLastResultIdx = -1;
     hw.voiceLastMatchEnd = 0;
     hw.status.voice = 'active';
-    setVoiceBanner('聲控已啟動：直接說「上／下／左／右／停／跳」', true);
-    if (!silent) showToast('語音聲控已啟動：說「上／下／左／右／停／跳」（聲控期間暫停傾斜感應）');
+    const curStep = VOICE_STEPS[hw.voiceStepPreset].name;
+    setVoiceBanner(`單步聲控（${curStep}）：說「上／下／左／右」走一步即停`, true);
+    if (!silent) showToast(`單步語音聲控已啟動：說一次方向走一步並自動煞停，說「小步／大步」可調步幅`);
     updateHardwareUI();
 
     const startRecognizer = () => {
@@ -3480,12 +3517,26 @@
       },
       {
         id: 'voice',
-        title: '語音聲控上下左右（Web Speech）',
-        desc: '說「上／下／左／右／停／跳／快／慢／重來」即時控球（聲控期間自動暫停傾斜與吹氣，避免搶佔麥克風）。',
+        title: '單步語音聲控（Web Speech）',
+        desc: '說「上／下／左／右」走一步後自動煞停，說「小步／大步／跳／停／重來」微調動作（聲控期間自動暫停傾斜與吹氣）。',
         st: hw.status.voice,
         on: hw.voiceOn,
         btnText: hw.voiceOn ? '關閉聲控' : '啟用語音聲控',
         action: () => toggleVoiceControl(!hw.voiceOn)
+      },
+      {
+        id: 'voicestep',
+        title: '聲控單步步幅',
+        desc: '控制每次說出方向後鋼珠前進的距離（小步約 0.3 格、標準步約 0.65 格、大步約 1.1 格，走完即自動煞停）。',
+        st: 'active',
+        on: true,
+        btnText: VOICE_STEPS[hw.voiceStepPreset].name,
+        action: () => {
+          hw.voiceStepPreset = (hw.voiceStepPreset + 1) % VOICE_STEPS.length;
+          const name = VOICE_STEPS[hw.voiceStepPreset].name;
+          updateHardwareUI();
+          showToast(`聲控步幅已切換為：${name}`);
+        }
       },
       {
         id: 'mic',
