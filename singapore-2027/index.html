@@ -3,10 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" id="metaThemeColor" content="#f4f0e6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="獅城跨年圖譜">
 <title>獅城跨年・活體知識圖譜｜Singapore 2026–2027 Living Travel Atlas</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230e7469'/><text x='16' y='21' text-anchor='middle' font-size='14' font-weight='800' fill='white' font-family='sans-serif'>SG</text></svg>">
 <style>
-*,*::before,*::after{box-sizing:border-box}
+*,*::before,*::after{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0;height:100%}
 body{
   font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
@@ -568,24 +572,82 @@ body[data-theme="night"] .action-link.primary,body[data-theme="night"] .action-b
   padding:2px 4px;
 }
 
-/* Mobile Responsive */
-@media(max-width:960px){
-  .app{padding:8px 10px 16px}
-  .workspace{grid-template-columns:minmax(0,1fr)}
-  .inspector{position:static;max-height:none}
-  .viewport{height:56vh;min-height:390px}
-  .canvas-hint{display:none}
-}
-@media(max-width:560px){
-  .topbar{padding:10px 12px}
-  .mode-btn{padding:5px 8px;font-size:12px}
-  .ribbon{padding:8px 10px}
-}
-
 /* Draggable Node Cursors */
 .node-g{cursor:grab}
 .node-g.dragging,svg#map.dragging-node{cursor:grabbing}
 .zoom-btn.pin-reset{background:var(--sg-amber-soft);border-color:var(--sg-amber);color:var(--sg-amber)}
+.zoom-btn.drag-on{background:var(--sg-amber);border-color:var(--sg-amber);color:#fff}
+
+/* Pocket Timeline & Checklist View (Desktop + Mobile) */
+.pocket-view{
+  display:none;
+  padding:14px 16px 24px;
+  overflow-y:auto;
+  height:min(62vh,570px);
+  min-height:430px;
+  background:var(--sg-canvas);
+}
+.pocket-view.show{display:block}
+.pocket-head{
+  display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;
+  gap:8px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--sg-border);
+}
+.pocket-progress{
+  display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;color:var(--sg-teal);
+}
+.progress-track{
+  width:96px;height:7px;border-radius:999px;background:var(--sg-border);overflow:hidden;
+}
+.progress-fill{height:100%;background:var(--sg-teal);border-radius:999px;transition:width .25s ease}
+.pocket-cards{display:flex;flex-direction:column;gap:10px}
+.pcard{
+  background:var(--sg-surface);border:1px solid var(--sg-border);border-radius:15px;
+  padding:12px 14px;box-shadow:var(--sg-shadow-sm);transition:all .18s ease;
+  display:flex;flex-direction:column;gap:7px;
+}
+.pcard.done{opacity:.58;border-style:dashed}
+.pcard.rain-risk{border-color:var(--sg-cobalt);opacity:.72}
+.pcard.rain-safe{border-color:var(--sg-teal);box-shadow:0 0 0 1px var(--sg-teal)}
+.pcard.crowd-risk{border-color:var(--sg-coral);background:var(--sg-coral-soft)}
+.pcard-top{display:flex;align-items:flex-start;gap:10px}
+.pcheck{
+  width:28px;height:28px;border-radius:9px;flex-shrink:0;margin-top:1px;
+  border:2px solid var(--sg-border-strong);background:var(--sg-surface-2);
+  display:grid;place-items:center;font-weight:900;font-size:13px;color:var(--sg-muted);
+  transition:all .15s ease;
+}
+.pcheck.checked{background:var(--sg-teal);border-color:var(--sg-teal);color:#fff}
+body[data-theme="night"] .pcheck.checked{color:#06211f}
+.pcard-title{font-size:15px;font-weight:800;line-height:1.28;color:var(--sg-ink)}
+.pcard-time{font-size:12px;font-weight:700;color:var(--sg-muted);margin-top:1px}
+.pcard-step{
+  font-size:13px;color:var(--sg-ink);line-height:1.5;
+  padding:8px 10px;border-radius:10px;background:var(--sg-surface-2);
+}
+.pcard-caution{
+  font-size:12px;color:var(--sg-ink);padding:7px 10px;border-radius:10px;
+  background:var(--sg-amber-soft);border-left:3px solid var(--sg-amber);
+}
+.pcard-actions{display:flex;flex-wrap:wrap;gap:6px;padding-top:2px}
+.pcard-btn{
+  padding:6px 10px;border-radius:9px;font-size:12px;font-weight:700;
+  border:1px solid var(--sg-border);background:var(--sg-surface-2);color:var(--sg-ink);
+  text-decoration:none;display:inline-flex;align-items:center;gap:4px;
+}
+.pcard-btn.primary{background:var(--sg-teal);border-color:var(--sg-teal);color:#fff}
+body[data-theme="night"] .pcard-btn.primary{color:#06211f}
+.pcard-collapsed{
+  padding:9px 12px;border-radius:12px;border:1px dashed var(--sg-border-strong);
+  background:var(--sg-surface-2);color:var(--sg-muted);font-size:12.5px;
+  display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;text-align:left;
+}
+
+/* Mobile-only elements hidden on desktop */
+.mob-only{display:none}
+.sheet-handle-bar{display:none}
+.mob-floating-pill{display:none}
+.mob-overlay-bar{display:none}
+.mobile-dock{display:none}
 
 /* Michelin Section & Modal */
 .mi-box{
@@ -638,8 +700,205 @@ body[data-theme="night"] .action-link.primary,body[data-theme="night"] .action-b
   display:flex;align-items:center;justify-content:space-between;gap:10px;
   margin-top:12px;padding-top:10px;border-top:1px solid var(--sg-border);font-size:12.5px;
 }
-@media(max-width:640px){
+
+/* Toolbox Sheet Grid */
+.tools-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:12px}
+.tool-tile{
+  padding:13px 12px;border-radius:14px;border:1px solid var(--sg-border);
+  background:var(--sg-surface-2);text-align:left;
+  display:flex;flex-direction:column;gap:4px;
+}
+.tool-tile strong{font-size:14px;color:var(--sg-ink)}
+.tool-tile span{font-size:11.5px;color:var(--sg-muted)}
+
+/* Tablet narrow desktop */
+@media(max-width:1080px) and (min-width:821px){
+  .workspace{grid-template-columns:minmax(0,1fr) 320px}
+}
+
+/* =========================================================================
+   TRUE NATIVE-APP MOBILE ARCHITECTURE (<= 820px)
+   ========================================================================= */
+@media(max-width:820px){
+  html,body{height:100dvh;overflow:hidden}
+  .app{
+    height:100dvh;min-height:0;max-width:none;
+    padding:0;gap:0;overflow:hidden;
+    padding-bottom:calc(60px + env(safe-area-inset-bottom));
+  }
+  .desk-only{display:none!important}
+  .mob-only{display:inline-flex}
+
+  /* Slim 48px Native Header */
+  .topbar{
+    border-radius:0;border:none;border-bottom:1px solid var(--sg-border);
+    padding:7px 11px;padding-top:max(7px,env(safe-area-inset-top));
+    gap:8px;box-shadow:none;flex-wrap:nowrap;flex-shrink:0;
+  }
+  .brand{gap:8px}
+  .brand-seal{width:30px;height:30px;border-radius:8px;font-size:12px}
+  .brand-kicker{display:none}
+  .brand h1{font-size:15px;white-space:nowrap}
+  .top-actions{gap:5px;flex-wrap:nowrap}
+  .mode-tabs{display:none}
+  .chip-btn{padding:6px 9px;font-size:12px;border-radius:9px;min-height:34px}
+  #openMichelin,#openPassport,#openDriverQuick{display:none}
+  #mobLensTrigger.rain{background:var(--sg-cobalt-soft);border-color:var(--sg-cobalt);color:var(--sg-cobalt)}
+  #mobLensTrigger.tired{background:var(--sg-amber-soft);border-color:var(--sg-amber);color:var(--sg-amber)}
+  #mobLensTrigger.crowd{background:var(--sg-coral-soft);border-color:var(--sg-coral);color:var(--sg-coral)}
+
+  /* Single-Row Horizontal Swipeable Day Strip */
+  .ribbon{
+    border-radius:0;border:none;border-bottom:1px solid var(--sg-border);
+    padding:6px 10px;gap:0;flex-shrink:0;
+  }
+  .lens-bar{display:none}
+  .day-strip{width:100%;gap:6px;padding-bottom:1px}
+  .day-pill{padding:6px 11px;font-size:12.5px;min-height:34px;border-radius:999px}
+
+  /* Mobile Overlay Bars (Search / Reality Lens Picker) */
+  .mob-overlay-bar{
+    background:var(--sg-surface);border-bottom:1px solid var(--sg-border);
+    padding:8px 11px;flex-shrink:0;z-index:20;box-shadow:var(--sg-shadow-sm);
+  }
+  .mob-overlay-bar.open{display:block;animation:fadeSlide .18s ease}
+  .mob-lens-row{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  .mob-lens-row .lens-btn{padding:8px 4px;text-align:center;font-size:12px;border-radius:10px}
+
+  /* Compact Reality Banner on Mobile */
+  .lens-banner{
+    border-radius:0;border-left:none;border-right:none;border-top:none;
+    padding:6px 11px;font-size:12px;flex-shrink:0;
+  }
+
+  /* Full-Screen Stage Workspace */
+  .workspace{
+    flex:1;min-height:0;width:100%;display:flex;flex-direction:column;
+    align-items:stretch;gap:0;position:relative;overflow:hidden;
+  }
+  .stage-card{
+    flex:1;min-height:0;width:100%;max-width:100%;min-width:0;
+    border-radius:0;border:none;box-shadow:none;
+    display:flex;flex-direction:column;overflow:hidden;
+  }
+  .stage-head,.stage-legend,.footer-note,.canvas-hint{display:none!important}
+
+  /* Compact Single-Line Sub-Ribbon (Variants or Radar Routes) */
+  .sub-ribbon{
+    width:100%;max-width:100%;min-width:0;
+    padding:6px 10px;flex-wrap:nowrap;overflow-x:auto;
+    scrollbar-width:none;-webkit-overflow-scrolling:touch;
+    flex-shrink:0;gap:6px;background:var(--sg-surface);
+  }
+  .sub-ribbon::-webkit-scrollbar{display:none}
+  .sub-ribbon.empty-mob{display:none}
+  .variant-group{flex-wrap:nowrap;flex-shrink:0}
+  .transit-group{display:none}
+  .var-btn{white-space:nowrap;padding:6px 11px;min-height:32px;border-radius:999px}
+
+  /* Edge-to-Edge Portrait Viewport */
+  .viewport{
+    flex:1;height:auto;min-height:0;width:100%;max-width:100%;min-width:0;
+  }
+  .pocket-view{
+    flex:1;height:auto;min-height:0;width:100%;padding:12px 12px 26px;
+  }
+
+  /* Floating Top-Left View Badge & Bottom-Left Summary Pill */
+  .mob-floating-pill{
+    display:inline-flex;align-items:center;gap:5px;
+    position:absolute;z-index:5;
+    background:var(--sg-surface);border:1px solid var(--sg-border);
+    box-shadow:var(--sg-shadow-sm);border-radius:999px;
+    padding:6px 11px;font-size:12px;font-weight:700;color:var(--sg-ink);
+    max-width:calc(100% - 24px);
+  }
+  #mobViewBadge{left:10px;top:10px;pointer-events:none;opacity:.92}
+  #mobPeekBtn{left:10px;bottom:12px;color:var(--sg-teal);border-color:var(--sg-teal)}
+
+  /* Right-Bottom Thumb Zoom & Drag-Toggle Cluster */
+  .zoom-box{
+    right:10px;bottom:12px;flex-direction:column;gap:6px;
+  }
+  .zoom-btn{min-width:40px;height:40px;border-radius:12px;font-size:14px;padding:0 10px}
+
+  /* Apple Maps-Style Draggable Bottom Sheet (aside.inspector) */
+  .inspector{
+    position:fixed;left:0;right:0;
+    bottom:calc(60px + env(safe-area-inset-bottom));
+    top:auto;z-index:30;
+    border-radius:20px 20px 0 0;
+    border:1px solid var(--sg-border);border-bottom:none;
+    padding:0;gap:0;max-height:none;
+    height:78dvh;
+    transform:translateY(calc(100% + 90px));
+    visibility:hidden;pointer-events:none;
+    transition:transform .28s cubic-bezier(.22,1,.36,1),visibility .28s;
+    box-shadow:0 -12px 36px rgba(10,19,25,.22);
+    display:flex;flex-direction:column;overflow:hidden;
+  }
+  .inspector.sheet-peek{transform:translateY(44%);visibility:visible;pointer-events:auto}
+  .inspector.sheet-full{transform:translateY(0%);visibility:visible;pointer-events:auto}
+  .inspector.dragging-sheet{transition:none;visibility:visible;pointer-events:auto}
+  .inspector .search-wrap,.inspector .search-hits{display:none}
+
+  .sheet-handle-bar{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:8px 14px 6px;flex-shrink:0;
+    border-bottom:1px solid var(--sg-border);
+    background:var(--sg-surface);touch-action:none;cursor:grab;
+  }
+  .sheet-pill-wrap{
+    flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;
+  }
+  .sheet-pill{
+    width:40px;height:4.5px;border-radius:999px;background:var(--sg-border-strong);
+  }
+  .sheet-hint{font-size:11px;font-weight:700;color:var(--sg-subtle)}
+  .sheet-ctrl{
+    width:32px;height:32px;border-radius:9px;background:var(--sg-surface-2);
+    border:1px solid var(--sg-border);display:grid;place-items:center;
+    font-size:14px;font-weight:800;color:var(--sg-muted);flex-shrink:0;
+  }
+  .info-body{
+    flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;
+    padding:12px 15px 36px;
+  }
+
+  /* Native Fixed Bottom Tab Bar */
+  .mobile-dock{
+    display:grid;grid-template-columns:repeat(5,1fr);
+    position:fixed;left:0;right:0;bottom:0;z-index:40;
+    height:calc(60px + env(safe-area-inset-bottom));
+    padding-bottom:env(safe-area-inset-bottom);
+    background:var(--sg-surface);
+    border-top:1px solid var(--sg-border);
+    box-shadow:0 -4px 18px rgba(10,19,25,.08);
+  }
+  .dock-btn{
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:2px;color:var(--sg-muted);font-size:11px;font-weight:700;
+    position:relative;touch-action:manipulation;
+  }
+  .dock-btn .dock-ico{font-size:18px;line-height:1.1}
+  .dock-btn[aria-pressed="true"]{color:var(--sg-teal)}
+  .dock-btn[aria-pressed="true"]::before{
+    content:"";position:absolute;top:0;left:22%;right:22%;height:2.5px;
+    border-radius:0 0 3px 3px;background:var(--sg-teal);
+  }
+  .dock-dot{
+    position:absolute;top:6px;right:calc(50% - 17px);
+    width:7px;height:7px;border-radius:50%;background:var(--sg-coral);
+  }
+
+  /* Modals fit mobile cleanly as tall sheets */
+  .modal-backdrop{padding:10px;align-items:flex-end}
+  .modal-box,.modal-box.wide{
+    max-height:86dvh;border-radius:20px 20px 14px 14px;padding:16px;
+  }
   .mi-filter-row{grid-template-columns:1fr}
+  .mi-grid{grid-template-columns:1fr}
+  .stamp-grid{grid-template-columns:1fr}
 }
 </style>
 </head>
@@ -659,7 +918,10 @@ body[data-theme="night"] .action-link.primary,body[data-theme="night"] .action-b
         <button class="mode-btn" data-mode="graph" aria-pressed="true">✦ 星群網絡</button>
         <button class="mode-btn" data-mode="geo" aria-pressed="false">🗺️ 新加坡地景</button>
         <button class="mode-btn" data-mode="radar" aria-pressed="false">🌙 一公里夜遊</button>
+        <button class="mode-btn" data-mode="list" aria-pressed="false">📋 逐站清單</button>
       </div>
+      <button class="chip-btn mob-only" id="mobSearchToggle" aria-label="搜尋">⌕</button>
+      <button class="chip-btn mob-only" id="mobLensTrigger" aria-label="實境情境切換">☀️ 正常</button>
       <button class="chip-btn" id="openMichelin">★ 米其林 <span class="passport-count" style="background:var(--sg-coral)" id="miBadge">307</span></button>
       <button class="chip-btn" id="openPassport">🔖 彩蛋護照 <span class="passport-count" id="passportCount">0/8</span></button>
       <button class="chip-btn" id="openDriverQuick">🚕 司機大字卡</button>
@@ -679,10 +941,29 @@ body[data-theme="night"] .action-link.primary,body[data-theme="night"] .action-b
     </div>
   </section>
 
+  <!-- MOBILE FLOATING SEARCH OVERLAY -->
+  <div class="mob-overlay-bar" id="mobSearchBar">
+    <div class="search-wrap">
+      <span class="search-icon">⌕</span>
+      <input type="search" id="mobSearchInput" class="search-input" placeholder="搜尋地點、米其林、站碼或彩蛋…">
+    </div>
+    <div class="search-hits" id="mobSearchHits" style="margin-top:6px"></div>
+  </div>
+
+  <!-- MOBILE REALITY LENS PICKER OVERLAY -->
+  <div class="mob-overlay-bar" id="mobLensBar">
+    <div class="mob-lens-row" role="group" aria-label="手機實境切換">
+      <button class="lens-btn" data-lens="normal" aria-pressed="true">☀️ 正常</button>
+      <button class="lens-btn" data-lens="rain" aria-pressed="false">⛈️ 雷雨</button>
+      <button class="lens-btn" data-lens="tired" aria-pressed="false">🪫 沒電</button>
+      <button class="lens-btn" data-lens="crowd" aria-pressed="false">🎆 跨年</button>
+    </div>
+  </div>
+
   <!-- DYNAMIC REALITY BANNER -->
   <div class="lens-banner" id="lensBanner" role="status">
     <span id="lensBannerText"></span>
-    <button id="clearLens">恢復正常模式</button>
+    <button id="clearLens">恢復</button>
   </div>
 
   <!-- MAIN WORKSPACE -->
@@ -721,14 +1002,20 @@ body[data-theme="night"] .action-link.primary,body[data-theme="night"] .action-b
             <g id="layerNodes"></g>
           </g>
         </svg>
+        <div class="mob-floating-pill" id="mobViewBadge">全程星群總覽</div>
+        <button class="mob-floating-pill" id="mobPeekBtn">📋 行程概要 ↑</button>
         <div class="canvas-hint" id="canvasHint">拖曳節點可自由排位 · 拖曳空白處平移 · 滾輪縮放</div>
         <div class="zoom-box">
-          <button class="zoom-btn pin-reset" id="btnResetPins" style="display:none" title="清除目前視圖的手動拖曳位置並恢復自動排版">↺ 重排</button>
+          <button class="zoom-btn mob-only" id="btnDragMode" aria-pressed="false" title="切換單指拖曳節點位置模式">✋</button>
+          <button class="zoom-btn pin-reset" id="btnResetPins" style="display:none" title="清除目前視圖的手動拖曳位置並恢復自動排版">↺</button>
           <button class="zoom-btn" id="btnZoomOut" aria-label="縮小">−</button>
           <button class="zoom-btn" id="btnZoomIn" aria-label="放大">＋</button>
-          <button class="zoom-btn" id="btnReset" aria-label="重設視角">回全景</button>
+          <button class="zoom-btn" id="btnReset" aria-label="重設視角">全景</button>
         </div>
       </div>
+
+      <!-- POCKET TIMELINE & CHECKLIST VIEW (4th View Mode) -->
+      <div class="pocket-view" id="pocketList" aria-label="逐站行程與勾選清單"></div>
 
       <div class="stage-legend">
         <div class="legend-items" id="legendItems">
@@ -744,8 +1031,16 @@ body[data-theme="night"] .action-link.primary,body[data-theme="night"] .action-b
       </div>
     </section>
 
-    <!-- RIGHT INSPECTOR PANEL -->
-    <aside class="inspector" aria-label="節點深度說明">
+    <!-- RIGHT INSPECTOR PANEL (Desktop Sidebar / Mobile Draggable Bottom Sheet) -->
+    <aside class="inspector" id="inspectorPanel" aria-label="節點深度說明">
+      <div class="sheet-handle-bar" id="sheetHandleBar">
+        <button class="sheet-ctrl" id="sheetExpandBtn" aria-label="展開或縮小面板">⤢</button>
+        <div class="sheet-pill-wrap">
+          <span class="sheet-pill"></span>
+          <span class="sheet-hint" id="sheetHint">上拉展開米其林與餐飲 · 下拉收合</span>
+        </div>
+        <button class="sheet-ctrl" id="sheetCloseBtn" aria-label="收合說明抽屜">×</button>
+      </div>
       <div class="search-wrap">
         <span class="search-icon">⌕</span>
         <input type="search" id="searchInput" class="search-input" placeholder="搜尋地點、米其林、站碼或彩蛋…">
@@ -757,8 +1052,44 @@ body[data-theme="night"] .action-link.primary,body[data-theme="night"] .action-b
 
   <footer class="footer-note">
     <span>資料依據：12/14 跨年行前主線、逐段走法、餐飲地圖總表、飯店一公里夜遊、2026 米其林名錄與在地社群核實。</span>
-    <span>離線單檔版 · 節點手動位置與集章自動存於本機瀏覽器</span>
+    <span>離線單檔版 · 節點手動位置、進度勾選與集章自動存於本機瀏覽器</span>
   </footer>
+</div>
+
+<!-- NATIVE MOBILE FIXED BOTTOM DOCK -->
+<nav class="mobile-dock" aria-label="行動版主導覽">
+  <button class="dock-btn" data-mode="graph" aria-pressed="true"><span class="dock-ico">✦</span><span>星群</span></button>
+  <button class="dock-btn" data-mode="geo" aria-pressed="false"><span class="dock-ico">🗺️</span><span>地景</span></button>
+  <button class="dock-btn" data-mode="radar" aria-pressed="false"><span class="dock-ico">🌙</span><span>夜遊</span></button>
+  <button class="dock-btn" data-mode="list" aria-pressed="false"><span class="dock-ico">📋</span><span>清單</span></button>
+  <button class="dock-btn" id="openMobileTools" aria-pressed="false"><span class="dock-ico">🧰</span><span>百寶箱</span><span class="dock-dot" id="toolsActiveDot" style="display:none"></span></button>
+</nav>
+
+<!-- MOBILE TOOLBOX & FILTER SHEET MODAL -->
+<div class="modal-backdrop" id="toolsModal" role="dialog" aria-modal="true" aria-labelledby="toolsTitle">
+  <div class="modal-box">
+    <div class="modal-head">
+      <div>
+        <div class="brand-kicker">TRAVEL TOOLBOX · 隨身工具與圖層篩選</div>
+        <h2 id="toolsTitle">旅人百寶箱</h2>
+      </div>
+      <button class="close-x" data-close="toolsModal" aria-label="關閉">×</button>
+    </div>
+    <div class="tools-grid">
+      <button class="tool-tile" data-tool="michelin"><strong>★ 米其林 307 家</strong><span>星級・必比登・據點聯查</span></button>
+      <button class="tool-tile" data-tool="driver"><strong>🚕 司機大字卡</strong><span>Hotel Mi／花柏山／T1 出境</span></button>
+      <button class="tool-tile" data-tool="passport"><strong>🔖 彩蛋護照 (<span id="mobPassportCount">0/8</span>)</strong><span>8 個轉角冷知識集章</span></button>
+      <button class="tool-tile" data-tool="theme"><strong id="mobThemeLabel">🌙 切換濱海夜色</strong><span>白晝圖集 ↔ 夜間高對比</span></button>
+    </div>
+    <div class="section-heading" style="margin-top:4px"><span>🚇 高亮特定交通脈絡</span></div>
+    <div class="transit-group" id="mobTransitGroup" style="display:flex;margin:8px 0 12px;gap:6px;flex-wrap:wrap"></div>
+    <div class="section-heading"><span>🎛️ 圖譜顯示圖層</span></div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px" id="mobLayerGroup">
+      <button class="mini-toggle" data-mtog="cross" aria-pressed="true">跨日連結</button>
+      <button class="mini-toggle" data-mtog="near" aria-pressed="true">附近／彩蛋</button>
+      <button class="mini-toggle" data-mtog="alt" aria-pressed="true">改道備案</button>
+    </div>
+  </div>
 </div>
 
 <!-- FIELD NOTES STAMP PASSPORT MODAL -->
@@ -1077,7 +1408,10 @@ const state = {
   theme: "atlas",
   zoom: 1, tx: 0, ty: 0,
   stamps: new Set(),
+  doneStops: new Set(),
   pins: {},          // layoutKey -> { nodeId: {x, y} }
+  mobileDragNodes: false,
+  sheetState: "closed", // "closed" | "peek" | "full"
   miRank: "",        // "" | "三星" | "二星" | "一星" | "必比登" | "指南入選"
   miScopeNode: null, // null (all island) | nodeIdNum
   miZone: "",        // "" | "P01".."P30"
@@ -1087,11 +1421,20 @@ const state = {
 try {
   const saved = JSON.parse(localStorage.getItem("sg2027_atlas_stamps") || "[]");
   if (Array.isArray(saved)) saved.forEach(s => state.stamps.add(s));
+  const savedDone = JSON.parse(localStorage.getItem("sg2027_atlas_done") || "[]");
+  if (Array.isArray(savedDone)) savedDone.forEach(s => state.doneStops.add(s));
   const savedPins = JSON.parse(localStorage.getItem("sg2027_atlas_pins") || "{}");
   if (savedPins && typeof savedPins === "object") state.pins = savedPins;
 } catch (_) {}
 
-const W = 1120, H = 680;
+let W = 1120, H = 680;
+const isMobile = () => window.innerWidth <= 820;
+function syncCanvasSize() {
+  const mob = isMobile();
+  W = mob ? 600 : 1120;
+  H = mob ? 820 : 680;
+  $("map").setAttribute("viewBox", `0 0 ${W} ${H}`);
+}
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const mapUrl = q => "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q);
@@ -1121,12 +1464,17 @@ function dayUniqueIds(di) {
 }
 
 function layoutKey() {
-  if (state.mode === "radar") return "radar";
-  return `${state.mode}:${state.day}:${state.day >= 0 ? currentVariant(state.day).key : "all"}`;
+  const prefix = isMobile() ? "m:" : "d:";
+  if (state.mode === "radar") return prefix + "radar";
+  return `${prefix}${state.mode}:${state.day}:${state.day >= 0 ? currentVariant(state.day).key : "all"}`;
 }
 
 function savePins() {
   try { localStorage.setItem("sg2027_atlas_pins", JSON.stringify(state.pins)); } catch (_) {}
+}
+
+function saveDoneStops() {
+  try { localStorage.setItem("sg2027_atlas_done", JSON.stringify([...state.doneStops])); } catch (_) {}
 }
 
 function updatePinButton() {
@@ -1139,17 +1487,15 @@ function updatePinButton() {
    3. GEOGRAPHIC FOCUS-CARTOGRAM PROJECTION (Downtown Breathing Room!)
    ========================================================================= */
 function projectSG(lat, lon) {
-  // Center around Downtown Marina / Bencoolen (1.292, 103.854)
-  // Smooth non-linear expansion near downtown so dense city stops never pile up,
-  // while keeping Changi (East), Sentosa (South), Katong, and Mandai (North) accurate!
   const lat0 = 1.293, lon0 = 103.855;
   const dx = lon - lon0;
   const dy = lat - lat0;
   const sx = Math.sign(dx) * Math.pow(Math.abs(dx), 0.72);
   const sy = Math.sign(dy) * Math.pow(Math.abs(dy), 0.74);
-  const x = 515 + sx * 1650;
-  const y = 390 - sy * 1720;
-  return [x, y];
+  if (isMobile()) {
+    return [282 + sx * 960, 470 - sy * 1720];
+  }
+  return [515 + sx * 1650, 390 - sy * 1720];
 }
 
 // Simplified authentic Singapore coastline + Sentosa + Marina Bay polygons in lat/lon
@@ -1184,6 +1530,8 @@ let draggingNodeId = null;
 
 function resolveCollisions(items, minX, minY, iters = 28, pinFirst = false) {
   const start = pinFirst ? 1 : 0;
+  const padX = isMobile() ? 52 : 66;
+  const padY = isMobile() ? 60 : 52;
   for (let it = 0; it < iters; it++) {
     let movedAny = false;
     for (let i = start; i < items.length; i++) {
@@ -1202,9 +1550,8 @@ function resolveCollisions(items, minX, minY, iters = 28, pinFirst = false) {
           movedAny = true;
         }
       }
-      // Keep cleanly within viewport margins
-      items[i].x = Math.max(66, Math.min(W - 66, items[i].x));
-      items[i].y = Math.max(52, Math.min(H - 58, items[i].y));
+      items[i].x = Math.max(padX, Math.min(W - padX, items[i].x));
+      items[i].y = Math.max(padY, Math.min(H - padY, items[i].y));
     }
     if (!movedAny) break;
   }
@@ -1216,6 +1563,7 @@ function computeModel() {
   const nodes = [];
   const edges = [];
   const isGeo = state.mode === "geo";
+  const mob = isMobile();
 
   function addNode(obj) { nodes.push(obj); return obj; }
   function addEdge(a, b, kind, label = "", color = null) { edges.push({a, b, kind, label, color}); }
@@ -1226,11 +1574,10 @@ function computeModel() {
   }
 
   if (state.day < 0) {
-    // OVERVIEW: 6 Days
-    const centers = [
-      [195, 185], [560, 180], [925, 185],
-      [195, 490], [560, 495], [925, 490]
-    ];
+    // OVERVIEW: 6 Days (2x3 Portrait on Mobile, 3x2 Landscape on Desktop)
+    const centers = mob
+      ? [[160, 150], [440, 150], [160, 415], [440, 415], [160, 680], [440, 680]]
+      : [[195, 185], [560, 180], [925, 185], [195, 490], [560, 495], [925, 490]];
     let prevHub = null;
     const anchorGroups = new Map();
     const geoMainNodes = [];
@@ -1239,15 +1586,15 @@ function computeModel() {
       const [cx, cy] = centers[di];
       const hub = addNode({
         id: "day" + di, kind: "hub", di, label: d.date, sub: d.shortName,
-        r: isGeo ? 0 : 28, fill: DAY_COLORS[di],
+        r: isGeo ? 0 : (mob ? 31 : 28), fill: DAY_COLORS[di],
         x: cx, y: cy, hiddenInGeo: isGeo
       });
       if (prevHub && !isGeo) addEdge(prevHub, hub, "cross");
       prevHub = hub;
 
       const ids = dayUniqueIds(di);
-      const rx = 98 + Math.min(ids.length, 10) * 4.2;
-      const ry = 78 + Math.min(ids.length, 10) * 3.2;
+      const rx = mob ? (74 + Math.min(ids.length, 9) * 3.8) : (98 + Math.min(ids.length, 10) * 4.2);
+      const ry = mob ? (68 + Math.min(ids.length, 9) * 3.4) : (78 + Math.min(ids.length, 10) * 3.2);
 
       ids.forEach((idNum, i) => {
         const raw = NODES[idNum];
@@ -1262,7 +1609,7 @@ function computeModel() {
 
         const nObj = addNode({
           id: "n" + idNum, idNum, di, kind: raw.optional ? "optional" : "route",
-          label: raw.short || raw.title, r: isGeo ? 11.5 : 12.5,
+          label: raw.short || raw.title, r: isGeo ? (mob ? 13 : 11.5) : (mob ? 13 : 12.5),
           fill: raw.optional ? "#5a8599" : DAY_COLORS[di],
           x: gx, y: gy, raw
         });
@@ -1274,15 +1621,15 @@ function computeModel() {
           anchorGroups.get(raw.anchor).push(nObj);
         }
 
-        // In Constellation Overview attach side dots lightly; in Geo Overview keep map crisp & uncluttered
+        // In Constellation Overview attach side dots lightly; in Geo Overview keep map crisp
         if (!isGeo) {
           const ss = getSidesFor(idNum);
           ss.forEach((s, k) => {
             const dir = a + (ss.length === 1 ? 0 : (k - (ss.length - 1) / 2) * 0.42);
-            const dist = 34;
+            const dist = mob ? 28 : 34;
             const sObj = addNode({
               id: "s" + s.idx, di, kind: s.kind, label: s.title,
-              r: 7.5, x: nObj.x + Math.cos(dir) * dist, y: nObj.y + Math.sin(dir) * dist,
+              r: mob ? 8 : 7.5, x: nObj.x + Math.cos(dir) * dist, y: nObj.y + Math.sin(dir) * dist,
               side: s, parentId: nObj.id
             });
             addEdge(nObj, sObj, s.kind, sideKindLabel(s.kind));
@@ -1301,7 +1648,7 @@ function computeModel() {
     });
 
     if (isGeo) {
-      resolveCollisions(geoMainNodes, 34, 30, 42);
+      resolveCollisions(geoMainNodes, mob ? 38 : 34, mob ? 36 : 30, 42);
     }
 
     if (state.showCross && !isGeo) {
@@ -1312,7 +1659,7 @@ function computeModel() {
       });
     }
   } else {
-    // SINGLE DAY FOCUS
+    // SINGLE DAY FOCUS (Vertical Portrait Ellipse on Mobile, Wide Ellipse on Desktop)
     const di = state.day;
     const d = DAYS[di];
     const v = currentVariant(di);
@@ -1321,7 +1668,7 @@ function computeModel() {
 
     const hub = addNode({
       id: "day" + di, kind: "hub", di, label: d.date, sub: v.label,
-      r: isGeo ? 0 : 34, fill: DAY_COLORS[di],
+      r: isGeo ? 0 : (mob ? 38 : 34), fill: DAY_COLORS[di],
       x: cx, y: cy, hiddenInGeo: isGeo
     });
 
@@ -1329,8 +1676,8 @@ function computeModel() {
     ids.forEach((idNum, i) => {
       const raw = NODES[idNum];
       const a = -Math.PI / 2 + (i * 2 * Math.PI) / ids.length;
-      const rx = ids.length > 6 ? 335 : 275;
-      const ry = ids.length > 6 ? 205 : 182;
+      const rx = mob ? (ids.length > 6 ? 192 : 168) : (ids.length > 6 ? 335 : 275);
+      const ry = mob ? (ids.length > 6 ? 268 : 225) : (ids.length > 6 ? 205 : 182);
       let gx = cx + rx * Math.cos(a);
       let gy = cy + ry * Math.sin(a);
 
@@ -1342,7 +1689,7 @@ function computeModel() {
       const nObj = addNode({
         id: "n" + idNum, idNum, di, seq: i + 1, angle: a,
         kind: raw.optional ? "optional" : "route",
-        label: raw.short || raw.title, r: 19,
+        label: raw.short || raw.title, r: mob ? 23 : 19,
         fill: raw.optional ? "#5a8599" : DAY_COLORS[di],
         x: gx, y: gy, raw
       });
@@ -1355,9 +1702,8 @@ function computeModel() {
       }
     });
 
-    // Separate dense single-day geographic stops so every circle & label is clickable and clear!
     if (isGeo) {
-      resolveCollisions(central, 76, 58, 50);
+      resolveCollisions(central, mob ? 88 : 76, mob ? 76 : 58, 55);
     }
 
     // Side branches around each stop
@@ -1368,20 +1714,20 @@ function computeModel() {
         const out = isGeo
           ? Math.atan2(p.y - cy, p.x - cx) + (ss.length > 1 ? (k - (ss.length - 1) / 2) * 0.65 : 0)
           : p.angle + (ss.length > 1 ? (k - (ss.length - 1) / 2) * 0.48 : 0);
-        const dist = isGeo ? 74 + k * 14 : 82 + k * 14;
+        const dist = mob ? (78 + k * 16) : (isGeo ? 74 + k * 14 : 82 + k * 14);
         let sx = p.x + Math.cos(out) * dist;
         let sy = p.y + Math.sin(out) * dist;
         const sObj = addNode({
           id: "s" + s.idx, di, kind: s.kind, label: s.title,
-          r: 13, x: sx, y: sy, side: s, parentId: p.id
+          r: mob ? 15.5 : 13, x: sx, y: sy, side: s, parentId: p.id
         });
         allVisible.push(sObj);
         addEdge(p, sObj, s.kind, sideKindLabel(s.kind));
       });
     });
 
-    if (isGeo) {
-      resolveCollisions(allVisible, 64, 46, 36);
+    if (isGeo || mob) {
+      resolveCollisions(allVisible, mob ? 78 : 64, mob ? 66 : 46, 44, !isGeo);
     }
   }
 
@@ -1396,34 +1742,36 @@ function computeModel() {
 }
 
 function buildRadarModel() {
+  const mob = isMobile();
   const cx = W / 2, cy = H / 2;
   const nodes = [];
   const edges = [];
 
   const hub = {
     id: "r_hub", kind: "hub", label: "Hotel Mi", sub: "41 Bencoolen St",
-    r: 34, fill: "#0e7469", x: cx, y: cy, isRadarHub: true
+    r: mob ? 38 : 34, fill: "#0e7469", x: cx, y: cy, isRadarHub: true
   };
   nodes.push(hub);
 
   const ringPx = {1: 112, 1.3: 142, 1.5: 162, 1.6: 174, 1.9: 204, 2: 215, 2.3: 245, 2.4: 256, 2.5: 268, 2.8: 292, 2.9: 300, 3.0: 312};
+  const scaleX = mob ? 0.78 : 1.18;
+  const scaleY = mob ? 1.06 : 0.88;
   NIGHT_SPOTS.forEach(sp => {
     const rad = ringPx[sp.ring] || 200;
     const radAngle = (sp.angle * Math.PI) / 180;
-    const x = cx + Math.cos(radAngle) * rad * 1.18;
-    const y = cy + Math.sin(radAngle) * rad * 0.88;
+    const x = cx + Math.cos(radAngle) * rad * scaleX;
+    const y = cy + Math.sin(radAngle) * rad * scaleY;
     const routeMeta = NIGHT_ROUTES.find(r => r.id === sp.route);
     const nObj = {
       id: sp.id, kind: "radarSpot", label: sp.name, sub: sp.walk,
-      r: 14.5, fill: routeMeta ? routeMeta.color : "#0e7469",
+      r: mob ? 16.5 : 14.5, fill: routeMeta ? routeMeta.color : "#0e7469",
       x, y, radarSpot: sp
     };
     nodes.push(nObj);
     edges.push({a: hub, b: nObj, kind: "radarEdge", color: routeMeta?.color || "#0e7469", routeId: sp.route});
   });
 
-  // Gently separate radar spots so wrapped 2-line labels never collide while keeping hub pinned at center
-  resolveCollisions(nodes, 104, 62, 36, true);
+  resolveCollisions(nodes, mob ? 92 : 104, mob ? 66 : 62, 38, true);
 
   const pinned = state.pins[layoutKey()];
   if (pinned) {
@@ -1446,7 +1794,6 @@ function sideColor(k) {
    5. REALITY LENS & TRANSIT EVALUATION (What Glows vs What Dims)
    ========================================================================= */
 function nodeEmphasis(n) {
-  // Returns { dimmed: bool, badge: string|null, ringColor: string|null }
   if (state.mode === "radar") {
     if (n.isRadarHub) return {dimmed: false, badge: "🏠", ringColor: null};
     const sp = n.radarSpot;
@@ -1458,7 +1805,6 @@ function nodeEmphasis(n) {
     return {dimmed: false, badge: null, ringColor: null};
   }
 
-  // Hover or Selection focus
   const focusId = state.hover || state.sel;
   let relDim = false;
   if (focusId && currentModel.nodes.some(x => x.id === focusId)) {
@@ -1470,7 +1816,6 @@ function nodeEmphasis(n) {
     if (!connected.has(n.id)) relDim = true;
   }
 
-  // Transit filter
   if (state.transit) {
     if (n.kind === "hub") return {dimmed: true, badge: null, ringColor: null};
     const tr = n.raw?.transit || [];
@@ -1479,7 +1824,6 @@ function nodeEmphasis(n) {
     return {dimmed: false, badge: state.transit, ringColor: tm?.color || "#0e7469"};
   }
 
-  // Reality Lens
   if (state.lens === "rain") {
     if (n.raw?.outdoor) return {dimmed: true, badge: "🌧️", ringColor: null};
     if (n.raw?.rainAlt || n.side?.rainAlt) return {dimmed: false, badge: "☂️", ringColor: "#0e7469"};
@@ -1493,9 +1837,9 @@ function nodeEmphasis(n) {
     if (n.raw?.crowdSafe || n.side?.crowdSafe) return {dimmed: false, badge: "🛡️", ringColor: "#0e7469"};
   }
 
-  // Default subtle badges
   let badge = null;
-  if (n.raw?.ticket) badge = "🎫";
+  if (n.idNum != null && state.doneStops.has(n.idNum)) badge = "✓";
+  else if (n.raw?.ticket) badge = "🎫";
   else if (n.side?.stampId && state.stamps.has(n.side.stampId)) badge = "✓";
   return {dimmed: relDim, badge, ringColor: null};
 }
@@ -1505,8 +1849,8 @@ function nodeEmphasis(n) {
    ========================================================================= */
 function renderBackdrop() {
   const g = $("layerBackdrop");
+  const mob = isMobile();
   if (state.mode === "geo") {
-    // Draw Singapore island silhouette, Sentosa, Marina Bay, and MRT corridor guides
     const twPos = projectSG(1.412, 103.972);
     const dtPts = [
       [1.2998,103.8498],[1.2935,103.8587],[1.2816,103.8592],[1.2802,103.8505],[1.3352,103.9615],[1.3606,103.989]
@@ -1534,25 +1878,27 @@ function renderBackdrop() {
       <text class="sg-bay-label" x="${bayLbl[0]}" y="${bayLbl[1]}" text-anchor="middle">SINGAPORE STRAIT · 濱海灣</text>
       <text class="sg-bay-label" x="${sentLbl[0]}" y="${sentLbl[1]}" text-anchor="middle">SENTOSA 聖淘沙</text>
       <text class="sg-bay-label" x="${eastLbl[0]}" y="${eastLbl[1]}" text-anchor="middle">CHANGI 樟宜</text>
-      <text class="sg-bay-label" x="${northLbl[0]}" y="${northLbl[1]}" text-anchor="middle">MANDAI 萬態保護區</text>
-      <rect x="${twPos[0]-64}" y="${twPos[1]-36}" width="128" height="66" rx="12" fill="var(--sg-surface)" stroke="var(--sg-border-strong)" stroke-dasharray="4 3" opacity=".88"/>
-      <text class="sg-bay-label" x="${twPos[0]}" y="${twPos[1]-42}" text-anchor="middle">TAIWAN 桃園端</text>
+      <text class="sg-bay-label" x="${northLbl[0]}" y="${northLbl[1]}" text-anchor="middle">MANDAI 萬態</text>
+      <rect x="${twPos[0]-56}" y="${twPos[1]-34}" width="112" height="62" rx="12" fill="var(--sg-surface)" stroke="var(--sg-border-strong)" stroke-dasharray="4 3" opacity=".88"/>
+      <text class="sg-bay-label" x="${twPos[0]}" y="${twPos[1]-40}" text-anchor="middle">TAIWAN 桃園端</text>
     `;
   } else if (state.mode === "radar") {
     const cx = W / 2, cy = H / 2;
+    const sx = mob ? 0.78 : 1.18;
+    const sy = mob ? 1.06 : 0.88;
     g.innerHTML = `
-      <line class="radar-axis" x1="${cx}" y1="36" x2="${cx}" y2="${H-36}"/>
-      <line class="radar-axis" x1="80" y1="${cy}" x2="${W-80}" y2="${cy}"/>
-      <ellipse class="radar-ring" cx="${cx}" cy="${cy}" rx="${112*1.18}" ry="${112*0.88}"/>
-      <ellipse class="radar-ring" cx="${cx}" cy="${cy}" rx="${210*1.18}" ry="${210*0.88}"/>
-      <ellipse class="radar-ring" cx="${cx}" cy="${cy}" rx="${305*1.18}" ry="${305*0.88}"/>
-      <text class="radar-ring-label" x="${(cx-112*1.18*0.76).toFixed(1)}" y="${(cy+112*0.88*0.64).toFixed(1)}" text-anchor="middle">3–5 分 (300m)</text>
-      <text class="radar-ring-label" x="${(cx-210*1.18*0.76).toFixed(1)}" y="${(cy+210*0.88*0.64).toFixed(1)}" text-anchor="middle">8–11 分 (650m)</text>
-      <text class="radar-ring-label" x="${(cx-305*1.18*0.76).toFixed(1)}" y="${(cy+305*0.88*0.64).toFixed(1)}" text-anchor="middle">14–20 分 (1km)</text>
+      <line class="radar-axis" x1="${cx}" y1="38" x2="${cx}" y2="${H-38}"/>
+      <line class="radar-axis" x1="36" y1="${cy}" x2="${W-36}" y2="${cy}"/>
+      <ellipse class="radar-ring" cx="${cx}" cy="${cy}" rx="${(112*sx).toFixed(1)}" ry="${(112*sy).toFixed(1)}"/>
+      <ellipse class="radar-ring" cx="${cx}" cy="${cy}" rx="${(210*sx).toFixed(1)}" ry="${(210*sy).toFixed(1)}"/>
+      <ellipse class="radar-ring" cx="${cx}" cy="${cy}" rx="${(305*sx).toFixed(1)}" ry="${(305*sy).toFixed(1)}"/>
+      <text class="radar-ring-label" x="${(cx-112*sx*0.74).toFixed(1)}" y="${(cy+112*sy*0.66).toFixed(1)}" text-anchor="middle">3–5 分</text>
+      <text class="radar-ring-label" x="${(cx-210*sx*0.74).toFixed(1)}" y="${(cy+210*sy*0.66).toFixed(1)}" text-anchor="middle">8–11 分</text>
+      <text class="radar-ring-label" x="${(cx-305*sx*0.74).toFixed(1)}" y="${(cy+305*sy*0.66).toFixed(1)}" text-anchor="middle">14–20 分</text>
       <text class="sg-bay-label" x="${cx}" y="26" text-anchor="middle">N · 小印度／梧槽／武吉士</text>
-      <text class="sg-bay-label" x="${cx}" y="${H-12}" text-anchor="middle">S · CHIJMES／市政廳／福康寧</text>
-      <text class="sg-bay-label" x="28" y="28" text-anchor="start">W · 烏節路／獅城大廈</text>
-      <text class="sg-bay-label" x="${W-28}" y="28" text-anchor="end">E · 甘榜格南／梁細街</text>
+      <text class="sg-bay-label" x="${cx}" y="${H-14}" text-anchor="middle">S · CHIJMES／市政廳／福康寧</text>
+      <text class="sg-bay-label" x="20" y="54" text-anchor="start">W · 烏節路</text>
+      <text class="sg-bay-label" x="${W-20}" y="54" text-anchor="end">E · 甘榜格南</text>
     `;
   } else {
     g.innerHTML = "";
@@ -1678,35 +2024,38 @@ function drawGraph(positions) {
       (state.mode === "geo" && (state.zoom >= 1.55 || geoOverviewKeyIds.has(n.idNum))) ||
       (state.mode === "graph" && (state.zoom >= 1.35 || (n.kind === "route" && !em.dimmed && (n.raw?.ticket || [0,1,2,3,6,10,13,16,18,19,22,27,31,33,37,39].includes(n.idNum)))));
 
+    const mob = isMobile();
     const inside = n.kind === "hub" ? n.label : (n.seq != null ? n.seq : "");
-    const fontSize = n.kind === "hub" ? 14.5 : (state.day >= 0 || state.mode === "radar" ? 12.2 : 11.5);
+    const fontSize = n.kind === "hub"
+      ? (mob ? 16.5 : 14.5)
+      : (state.day >= 0 || state.mode === "radar" ? (mob ? 14.2 : 12.2) : (mob ? 13 : 11.5));
 
-    let innerHtml = `<circle class="hit" r="${r + 9}"/>`;
+    let innerHtml = `<circle class="hit" r="${r + (mob ? 14 : 9)}"/>`;
     if (chosen) innerHtml += `<circle class="pulse-ring" r="${r + 5}"/>`;
     if (em.ringColor && !em.dimmed) innerHtml += `<circle class="badge-ring" r="${r + 4.5}" stroke="${em.ringColor}"/>`;
     innerHtml += `<circle class="dot" r="${r}" fill="${fill}"/>`;
 
     if (inside !== "") {
-      innerHtml += `<text x="0" y=".35em" text-anchor="middle" fill="#fff" font-weight="800" font-size="${n.kind === "hub" ? 14 : 13}" style="pointer-events:none">${esc(inside)}</text>`;
+      innerHtml += `<text x="0" y=".35em" text-anchor="middle" fill="#fff" font-weight="800" font-size="${n.kind === "hub" ? (mob ? 15.5 : 14) : (mob ? 15 : 13)}" style="pointer-events:none">${esc(inside)}</text>`;
     }
     if (em.badge && !em.dimmed) {
       innerHtml += `<g transform="translate(${(r * 0.78).toFixed(1)},${(-r * 0.78).toFixed(1)})" style="pointer-events:none">
-        <circle r="8.5" fill="var(--sg-surface)" stroke="var(--sg-border-strong)" stroke-width="1.2"/>
-        <text x="0" y=".36em" text-anchor="middle" font-size="9.5" font-weight="800" fill="var(--sg-ink)">${esc(em.badge)}</text>
+        <circle r="${mob ? 9.5 : 8.5}" fill="var(--sg-surface)" stroke="var(--sg-border-strong)" stroke-width="1.2"/>
+        <text x="0" y=".36em" text-anchor="middle" font-size="${mob ? 10.5 : 9.5}" font-weight="800" fill="var(--sg-ink)">${esc(em.badge)}</text>
       </g>`;
     }
     if (showLabel) {
       const lbl = n.kind === "hub" ? n.sub : n.label;
-      const maxU = n.kind === "hub" ? 8.5 : (n.kind === "radarSpot" ? 7.2 : (n.side ? 6.0 : 6.6));
+      const maxU = n.kind === "hub" ? 8.5 : (n.kind === "radarSpot" ? 7.0 : (n.side ? 6.0 : 6.6));
       const lines = wrapLabel(lbl, maxU);
-      const baseY = r + 14.5;
+      const baseY = r + (mob ? 17 : 14.5);
       const tspans = lines.map((line, i) =>
         `<tspan x="0" dy="${i === 0 ? "0" : "1.22em"}">${esc(line)}</tspan>`
       ).join("");
       innerHtml += `<text class="node-label" x="0" y="${baseY.toFixed(1)}" font-size="${fontSize}">${tspans}</text>`;
       if (n.kind === "radarSpot" && !em.dimmed) {
         const subY = baseY + lines.length * (fontSize * 1.24) + 1;
-        innerHtml += `<text class="node-sublabel" x="0" y="${subY.toFixed(1)}" font-size="10.2">${esc(n.sub)}</text>`;
+        innerHtml += `<text class="node-sublabel" x="0" y="${subY.toFixed(1)}" font-size="${mob ? 11.5 : 10.2}">${esc(n.sub)}</text>`;
       }
     }
 
@@ -1725,7 +2074,6 @@ function animateToModel(animate = true) {
   const targets = new Map();
   currentModel.nodes.forEach(n => targets.set(n.id, {x: n.x, y: n.y}));
 
-  // If no previous positions or animate=false, snap immediately
   const hasOverlap = animate && [...targets.keys()].some(k => animPositions.has(k));
   if (!hasOverlap) {
     animPositions = targets;
@@ -1738,11 +2086,11 @@ function animateToModel(animate = true) {
     starts.set(id, animPositions.get(id) || {x: t.x, y: t.y});
   });
 
-  const dur = 500;
+  const dur = 480;
   const t0 = performance.now();
   function step(now) {
     const p = Math.min(1, (now - t0) / dur);
-    const e = 1 - Math.pow(1 - p, 3); // cubic ease-out
+    const e = 1 - Math.pow(1 - p, 3);
     const cur = new Map();
     targets.forEach((tgt, id) => {
       const s = starts.get(id);
@@ -1762,83 +2110,269 @@ function applyTransform() {
 function focusOnNode(id) {
   const pos = animPositions.get(id);
   if (!pos) return;
-  const targetZoom = Math.max(state.zoom, state.day < 0 ? 1.45 : 1.15);
+  const mob = isMobile();
+  const targetZoom = Math.max(state.zoom, mob ? 1.12 : (state.day < 0 ? 1.45 : 1.15));
   state.zoom = targetZoom;
   state.tx = W / 2 - pos.x * targetZoom;
-  state.ty = H / 2 - pos.y * targetZoom;
+  // On mobile with bottom sheet peeking, center the selected node in the upper visible half!
+  const targetY = mob && state.sheetState === "peek" ? H * 0.28 : H / 2;
+  state.ty = targetY - pos.y * targetZoom;
   applyTransform();
 }
 
 /* =========================================================================
-   7. UI CHROME & RIGHT INSPECTOR RENDERING
+   7. UI CHROME, POCKET TIMELINE LIST & INSPECTOR RENDERING
    ========================================================================= */
 function renderChrome() {
-  // Mode buttons
-  document.querySelectorAll(".mode-btn").forEach(b => {
+  const isList = state.mode === "list";
+
+  // Mode buttons (Desktop tabs + Mobile Bottom Dock)
+  document.querySelectorAll(".mode-btn, .dock-btn[data-mode]").forEach(b => {
     b.setAttribute("aria-pressed", String(b.dataset.mode === state.mode));
   });
 
+  // Toggle SVG Viewport vs Pocket List View
+  $("viewport").style.display = isList ? "none" : "block";
+  $("pocketList").classList.toggle("show", isList);
+
   // Day strip
   const dayHtml = [
-    `<button class="day-pill" data-day="-1" aria-current="${state.day === -1 && state.mode !== "radar"}">✦ 全程總覽</button>`,
+    `<button class="day-pill" data-day="-1" aria-current="${state.day === -1 && state.mode !== "radar"}">✦ 總覽</button>`,
     ...DAYS.map((d, i) => `<button class="day-pill" data-day="${i}" aria-current="${state.day === i && state.mode !== "radar"}"><span class="day-dot" style="background:${DAY_COLORS[i]}"></span>${d.date} ${d.shortName}</button>`)
   ].join("");
   $("dayStrip").innerHTML = dayHtml;
+  const activePill = $("dayStrip").querySelector('[aria-current="true"]');
+  if (activePill && isMobile()) {
+    activePill.scrollIntoView({behavior: "smooth", inline: "center", block: "nearest"});
+  }
 
-  // Reality Lens buttons & Banner
+  // Reality Lens buttons, Mobile Trigger Pill & Banner
   document.querySelectorAll(".lens-btn").forEach(b => {
     b.setAttribute("aria-pressed", String(b.dataset.lens === state.lens));
   });
+  const lensNames = {normal: "☀️ 正常", rain: "⛈️ 雷雨", tired: "🪫 沒電", crowd: "🎆 跨年"};
+  const mobLens = $("mobLensTrigger");
+  mobLens.textContent = lensNames[state.lens] || "☀️ 正常";
+  mobLens.className = "chip-btn mob-only" + (state.lens !== "normal" ? " " + state.lens : "");
+
   const banner = $("lensBanner");
   banner.className = "lens-banner";
   if (state.lens !== "normal") {
     banner.classList.add("show", state.lens);
     const msgs = {
-      rain: "⛈️ 雷雨避雨模式：已淡化露天風險點（🌧️），並以青環高亮室內避雨館、雨備改道與叫車點（☂️）。",
-      tired: "🪫 紅眼／沒電保底：僅保留已出票硬節點（🎫）與飯店基地（🛏️），所有可略過行程已折疊減壓。",
-      crowd: "🎆 跨年北岸滿額／封控：已標示濱海灣擁擠風險（⚠️），並點亮「同岸撤回飯店側／CHIJMES」（🛡️），絕不跨灣！"
+      rain: "⛈️ 雷雨模式：露天點淡化（🌧️），室內避雨館與叫車改道已高亮（☂️）",
+      tired: "🪫 沒電保底：僅保留已出票硬節點（🎫）與飯店基地，可略過已折疊",
+      crowd: "🎆 跨年封控：已切入飯店側撤離線（🛡️），北岸滿額不跨灣"
     };
     $("lensBannerText").textContent = msgs[state.lens];
   }
 
-  // Stage Title & Sub-ribbon
-  $("graphToggles").style.display = state.mode === "radar" ? "none" : "flex";
+  // Graph layer toggles (Desktop + Mobile Toolbox)
+  $("graphToggles").style.display = (state.mode === "radar" || isList) ? "none" : "flex";
   $("togCross").setAttribute("aria-pressed", String(state.showCross));
   $("togNear").setAttribute("aria-pressed", String(state.showNear));
   $("togAlt").setAttribute("aria-pressed", String(state.showAlt));
   $("togCross").style.display = (state.mode === "graph" && state.day < 0) ? "inline-flex" : "none";
+  document.querySelectorAll("[data-mtog]").forEach(b => {
+    const k = b.dataset.mtog;
+    b.setAttribute("aria-pressed", String(k === "cross" ? state.showCross : k === "near" ? state.showNear : state.showAlt));
+  });
 
+  // Mobile floating drag-mode button
+  const dragBtn = $("btnDragMode");
+  dragBtn.setAttribute("aria-pressed", String(state.mobileDragNodes));
+  dragBtn.classList.toggle("drag-on", state.mobileDragNodes);
+
+  // Mobile active filter dot on Toolbox dock tab
+  $("toolsActiveDot").style.display = (state.transit || !state.showNear || !state.showAlt) ? "block" : "none";
+
+  // Sub-ribbon & titles
+  let mobHasSub = false;
   if (state.mode === "radar") {
     $("stageTitle").textContent = "Hotel Mi 一公里夜遊雷達";
     $("stageSub").textContent = "以 41 Bencoolen St 為中心 · 步行 3–20 分鐘吃喝逛避雨決策圈";
+    $("mobViewBadge").textContent = "🌙 Hotel Mi 1km 夜遊";
+    $("mobPeekBtn").textContent = "🍜 路線店家清單 ↑";
     $("variantGroup").innerHTML = NIGHT_ROUTES.map(r =>
       `<button class="var-btn" data-rroute="${r.id}" aria-pressed="${state.radarRoute === r.id}">${esc(r.label)}</button>`
     ).join("");
     $("transitGroup").innerHTML = "";
+    mobHasSub = true;
   } else {
     if (state.day < 0) {
-      $("stageTitle").textContent = state.mode === "geo" ? "新加坡全島地景圖譜（6 天）" : "全程星群知識圖譜（6 天）";
-      $("stageSub").textContent = state.mode === "geo"
-        ? "非線性市區放大投影：一次看懂樟宜、加東、明古連基地、濱海灣、聖淘沙與萬態的真實方位"
-        : "點任意日期進入單日動線；青色虛線顯示跨日共享的 Hotel Mi 基地";
-      $("variantGroup").innerHTML = `<span style="color:var(--sg-muted);font-weight:600">快速篩選交通脈絡：</span>`;
+      $("stageTitle").textContent = isList ? "6 天行程總覽清單" : (state.mode === "geo" ? "新加坡全島地景圖譜（6 天）" : "全程星群知識圖譜（6 天）");
+      $("stageSub").textContent = isList
+        ? "專為手機長時間閱讀設計：點擊任一天展開逐站走法與打勾清單"
+        : (state.mode === "geo"
+          ? "非線性市區放大投影：一次看懂樟宜、加東、明古連基地、濱海灣、聖淘沙與萬態的真實方位"
+          : "點任意日期進入單日動線；青色虛線顯示跨日共享的 Hotel Mi 基地");
+      $("mobViewBadge").textContent = state.mode === "geo" ? "🗺️ 新加坡全島地景" : "✦ 6 天全程星群";
+      $("mobPeekBtn").textContent = "📋 玩法與 6 天直達 ↑";
+      $("variantGroup").innerHTML = `<span class="desk-only" style="color:var(--sg-muted);font-weight:600">快速篩選交通脈絡：</span>`;
     } else {
       const d = DAYS[state.day];
-      $("stageTitle").textContent = `${d.date} ${d.name}` + (state.mode === "geo" ? "（實境地景）" : "");
+      $("stageTitle").textContent = `${d.date} ${d.name}` + (state.mode === "geo" ? "（實境地景）" : isList ? "（逐站清單）" : "");
       $("stageSub").textContent = d.tagline;
-      $("variantGroup").innerHTML = d.variants.length > 1
-        ? `<span style="color:var(--sg-muted);font-weight:700">走法分支：</span>` + d.variants.map(v =>
-            `<button class="var-btn" data-var="${v.key}" aria-pressed="${v.key === currentVariant(state.day).key}">${esc(v.label)}</button>`
-          ).join("")
-        : `<span style="color:var(--sg-muted);font-weight:600">${esc(d.variants[0].summary)}</span>`;
+      $("mobViewBadge").textContent = `${d.date} ${d.shortName}` + (state.mode === "geo" ? " · 地景" : "");
+      $("mobPeekBtn").textContent = `📋 ${d.date} 站點列表 ↑`;
+      if (d.variants.length > 1) {
+        mobHasSub = true;
+        $("variantGroup").innerHTML = `<span class="desk-only" style="color:var(--sg-muted);font-weight:700">走法分支：</span>` + d.variants.map(v =>
+          `<button class="var-btn" data-var="${v.key}" aria-pressed="${v.key === currentVariant(state.day).key}">${esc(v.label)}</button>`
+        ).join("");
+      } else {
+        $("variantGroup").innerHTML = `<span class="desk-only" style="color:var(--sg-muted);font-weight:600">${esc(d.variants[0].summary)}</span>`;
+      }
     }
 
-    $("transitGroup").innerHTML = TRANSIT_META.map(t =>
+    const transitHtml = TRANSIT_META.map(t =>
       `<button class="transit-chip" data-transit="${t.id}" aria-pressed="${state.transit === t.id}" style="color:${state.transit === t.id ? t.color : ""}"><i style="background:${t.color}"></i>${esc(t.label)}</button>`
     ).join("");
+    $("transitGroup").innerHTML = isList ? "" : transitHtml;
+    $("mobTransitGroup").innerHTML = transitHtml;
   }
 
+  $("subRibbon").classList.toggle("empty-mob", !mobHasSub);
   $("passportCount").textContent = `${state.stamps.size}/${STAMPS.length}`;
+  $("mobPassportCount").textContent = `${state.stamps.size}/${STAMPS.length}`;
+  $("mobThemeLabel").textContent = state.theme === "atlas" ? "🌙 切換濱海夜色" : "☀️ 切換白晝圖集";
+}
+
+function renderPocketList() {
+  const container = $("pocketList");
+  if (state.mode !== "list") return;
+
+  // Overview Mode: 6-Day Summary Cards + Ticketed Must-Keep Quick Bar
+  if (state.day < 0) {
+    const ticketIds = [10, 13, 32, 33, 38];
+    container.innerHTML = `
+      <div class="pocket-head">
+        <div>
+          <strong style="font-size:16px">🇸🇬 新加坡 6 天隨身手冊</strong>
+          <div style="font-size:12px;color:var(--sg-muted)">點任一天展開大字逐站走法與實時打勾清單</div>
+        </div>
+        <button class="pcard-btn primary" data-openradar="1">🌙 Hotel Mi 1km 夜遊</button>
+      </div>
+      <div class="pocket-cards">
+        ${DAYS.map((d, di) => {
+          const v = currentVariant(di);
+          const doneCnt = v.ids.filter(id => state.doneStops.has(id)).length;
+          const pct = Math.round((doneCnt / Math.max(1, v.ids.length)) * 100);
+          return `
+            <div class="pcard">
+              <div class="pcard-top" style="justify-content:space-between">
+                <div>
+                  <div class="meta-row" style="margin-bottom:4px">
+                    <span class="pill" style="background:${DAY_COLORS[di]};color:#fff">${esc(d.date)}</span>
+                    <span class="pill pill-teal">${esc(v.label)}</span>
+                    <span style="font-size:11.5px;color:var(--sg-muted);font-weight:700">${doneCnt}/${v.ids.length} 已完成</span>
+                  </div>
+                  <div class="pcard-title">${esc(d.name)}</div>
+                  <div style="font-size:12.5px;color:var(--sg-muted);margin-top:2px">${esc(v.summary)}</div>
+                </div>
+              </div>
+              <div class="progress-track" style="width:100%"><div class="progress-fill" style="width:${pct}%"></div></div>
+              <div class="pcard-actions">
+                <button class="pcard-btn primary" data-jumpday="${di}">📋 進入 ${esc(d.date)} 逐站走法 →</button>
+                <button class="pcard-btn" data-viewgraphday="${di}">✦ 看當日星群</button>
+              </div>
+            </div>
+          `;
+        }).join("")}
+        <div class="section-heading"><span>🎫 全趟已出票硬節點速查</span><span>${ticketIds.length} 項</span></div>
+        ${ticketIds.map(id => {
+          const r = NODES[id];
+          const org = nodeOrigin.get(id);
+          return `<button class="pcard-collapsed" data-openlistnode="${id}">
+            <span><strong>${esc(DAYS[org.di].date)} · ${esc(r.title)}</strong> <small>(${esc(r.time)})</small></span>
+            <span style="color:var(--sg-teal);font-weight:800">查看 →</span>
+          </button>`;
+        }).join("")}
+      </div>
+    `;
+    return;
+  }
+
+  // Single Day Pocket Checklist
+  const d = DAYS[state.day];
+  const v = currentVariant(state.day);
+  const doneCnt = v.ids.filter(id => state.doneStops.has(id)).length;
+  const pct = Math.round((doneCnt / Math.max(1, v.ids.length)) * 100);
+
+  container.innerHTML = `
+    <div class="pocket-head">
+      <div>
+        <strong style="font-size:16px">${esc(d.date)} ${esc(d.name)}</strong>
+        <div style="font-size:12px;color:var(--sg-muted)">${esc(v.summary)}</div>
+      </div>
+      <div class="pocket-progress">
+        <span>${doneCnt}/${v.ids.length}</span>
+        <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+      </div>
+    </div>
+    <div class="pocket-cards">
+      ${v.ids.map((id, idx) => {
+        const r = NODES[id];
+        const done = state.doneStops.has(id);
+        const isRainRisk = state.lens === "rain" && r.outdoor;
+        const isRainSafe = state.lens === "rain" && (r.rainAlt || (r.indoor && r.ticket));
+        const isCrowdRisk = state.lens === "crowd" && r.crowdRisk;
+
+        // In Tired mode, collapse optional stops into neat expandable pills
+        if (state.lens === "tired" && r.optional && state.sel !== "n" + id) {
+          return `<button class="pcard-collapsed" data-selectlist="n${id}">
+            <span>🪫 可略過｜${idx + 1}. ${esc(r.title)}（${esc(r.time)}）</span>
+            <span style="color:var(--sg-teal);font-weight:700">展開</span>
+          </button>`;
+        }
+
+        const sides = SIDES.map((s, i) => ({...s, i})).filter(s => s.from === id);
+        const miCount = new Set(miGroupsForNode(id).flatMap(g => g.links.map(l => l[1]))).size;
+        const cardCls = [
+          "pcard",
+          done ? "done" : "",
+          isRainRisk ? "rain-risk" : "",
+          isRainSafe ? "rain-safe" : "",
+          isCrowdRisk ? "crowd-risk" : ""
+        ].filter(Boolean).join(" ");
+
+        return `
+          <article class="${cardCls}" id="pcard_${id}">
+            <div class="pcard-top">
+              <button class="pcheck ${done ? "checked" : ""}" data-checkstop="${id}" aria-label="標記此站已完成">${done ? "✓" : (idx + 1)}</button>
+              <div style="min-width:0;flex:1">
+                <div class="meta-row" style="margin-bottom:3px">
+                  ${r.ticket ? `<span class="pill pill-coral">🎫 已出票</span>` : ""}
+                  ${r.optional ? `<span class="pill pill-amber">✨ 可略過</span>` : ""}
+                  ${isRainRisk ? `<span class="pill pill-cobalt">🌧️ 露天雷雨避開</span>` : ""}
+                  ${isRainSafe ? `<span class="pill pill-teal">☂️ 室內雨備安全</span>` : ""}
+                  ${isCrowdRisk ? `<span class="pill pill-coral">⚠️ 北岸滿額風險</span>` : ""}
+                  ${r.indoor && !isRainSafe ? `<span class="pill pill-teal">❄️ 室內</span>` : ""}
+                </div>
+                <div class="pcard-title">${esc(r.title)}</div>
+                <div class="pcard-time">🕒 ${esc(r.time)}</div>
+              </div>
+            </div>
+            <div class="pcard-step"><strong>怎麼走：</strong>${esc(r.step)}</div>
+            ${r.detail ? `<div style="font-size:12.5px;color:var(--sg-muted)">${esc(r.detail)}</div>` : ""}
+            ${r.caution ? `<div class="pcard-caution"><strong>⚠️ 避雷：</strong>${esc(r.caution)}</div>` : ""}
+            ${sides.length ? `
+              <div style="display:flex;flex-wrap:wrap;gap:5px">
+                ${sides.map(s => `<button class="pcard-btn" data-peekside="${s.i}" data-from="${id}">${s.kind === "story" ? "🔖" : s.kind === "near" ? "📍" : "🔀"} ${esc(s.title)}</button>`).join("")}
+              </div>
+            ` : ""}
+            <div class="pcard-actions">
+              ${r.map ? `<a class="pcard-btn primary" href="${mapUrl(r.map)}" target="_blank" rel="noopener noreferrer">📍 地圖</a>` : ""}
+              ${miCount ? `<button class="pcard-btn" data-openmi="${id}">★ 米其林 (${miCount})</button>` : ""}
+              <button class="pcard-btn" data-selectlist="n${id}">🍜 餐飲／詳情</button>
+              ${r.driverKey ? `<button class="pcard-btn" data-driver="${r.driverKey}">🚕 司機卡</button>` : ""}
+              <button class="pcard-btn" data-showongraph="${id}">✦ 圖譜看</button>
+            </div>
+          </article>
+        `;
+      }).join("")}
+    </div>
+  `;
 }
 
 function renderInspector() {
@@ -2281,22 +2815,94 @@ function openDriverCard(key = "hotel") {
 }
 
 /* =========================================================================
-   9. MASTER UPDATE + SEARCH + MANUAL NODE DRAG + PAN/ZOOM INTERACTION
+   9. BOTTOM SHEET CONTROLLER, MASTER UPDATE, SEARCH, DRAG & INTERACTIONS
    ========================================================================= */
+function setSheet(nextState) {
+  state.sheetState = nextState;
+  const panel = $("inspectorPanel");
+  panel.classList.remove("sheet-peek", "sheet-full");
+  if (nextState === "peek") panel.classList.add("sheet-peek");
+  else if (nextState === "full") panel.classList.add("sheet-full");
+  $("sheetExpandBtn").textContent = nextState === "full" ? "⤡" : "⤢";
+  $("sheetHint").textContent = nextState === "full" ? "下拉縮小或收合抽屜" : "上拉展開米其林與餐飲 · 下拉收合";
+  $("mobPeekBtn").style.display = (isMobile() && nextState === "closed" && state.mode !== "list") ? "inline-flex" : "none";
+}
+
+// Smooth touch/pointer drag on Bottom Sheet handle bar
+(() => {
+  const handle = $("sheetHandleBar");
+  const panel = $("inspectorPanel");
+  let startY = 0, startTranslate = 0, dragging = false;
+
+  handle.addEventListener("pointerdown", e => {
+    if (e.target.closest("button")) return;
+    dragging = true;
+    startY = e.clientY;
+    const h = panel.getBoundingClientRect().height || 500;
+    startTranslate = state.sheetState === "full" ? 0 : state.sheetState === "peek" ? h * 0.44 : h;
+    panel.classList.add("dragging-sheet");
+    handle.setPointerCapture(e.pointerId);
+  });
+  handle.addEventListener("pointermove", e => {
+    if (!dragging) return;
+    const h = panel.getBoundingClientRect().height || 500;
+    const dy = e.clientY - startY;
+    const nextPx = Math.max(0, Math.min(h, startTranslate + dy));
+    panel.style.transform = `translateY(${nextPx}px)`;
+  });
+  function endSheetDrag(e) {
+    if (!dragging) return;
+    dragging = false;
+    panel.classList.remove("dragging-sheet");
+    const h = panel.getBoundingClientRect().height || 500;
+    const dy = e.clientY - startY;
+    const finalPx = startTranslate + dy;
+    panel.style.transform = "";
+    if (finalPx < h * 0.22) setSheet("full");
+    else if (finalPx < h * 0.68) setSheet("peek");
+    else setSheet("closed");
+  }
+  handle.addEventListener("pointerup", endSheetDrag);
+  handle.addEventListener("pointercancel", endSheetDrag);
+})();
+
+function toggleTheme() {
+  state.theme = state.theme === "atlas" ? "night" : "atlas";
+  document.body.dataset.theme = state.theme;
+  $("themeToggle").textContent = state.theme === "atlas" ? "🌙 夜色" : "☀️ 白晝";
+  const meta = $("metaThemeColor");
+  if (meta) meta.setAttribute("content", state.theme === "atlas" ? "#f4f0e6" : "#0a1319");
+  renderChrome();
+  drawGraph(animPositions);
+}
+
+function closeMobileOverlays() {
+  $("mobSearchBar").classList.remove("open");
+  $("mobLensBar").classList.remove("open");
+}
+
 function refresh(resetView = false, animate = true) {
+  syncCanvasSize();
   currentModel = computeModel();
   if (resetView) { state.zoom = 1; state.tx = 0; state.ty = 0; }
   if (state.sel && !currentModel.nodes.some(x => x.id === state.sel)) state.sel = null;
   renderChrome();
   updatePinButton();
-  animateToModel(animate);
+  if (state.mode === "list") {
+    renderPocketList();
+  } else {
+    animateToModel(animate);
+  }
   renderInspector();
+  if (isMobile()) {
+    $("mobPeekBtn").style.display = (state.sheetState === "closed" && state.mode !== "list") ? "inline-flex" : "none";
+  }
 }
 
 function jumpToNode(idNum, sideIdx = null) {
   const org = nodeOrigin.get(idNum);
   if (!org) return;
-  if (state.mode === "radar") state.mode = "graph";
+  if (state.mode === "radar" || state.mode === "list") state.mode = "graph";
   if (state.day !== org.di || !currentVariant(org.di).ids.includes(idNum)) {
     state.variants[org.di] = org.key;
   }
@@ -2310,12 +2916,16 @@ function jumpToNode(idNum, sideIdx = null) {
     state.sel = "n" + idNum;
   }
   refresh(true, true);
+  if (isMobile()) {
+    setSheet("peek");
+    setTimeout(() => focusOnNode(state.sel), 60);
+  }
 }
 
-// Search across nodes, sides, 1km night spots, and 307 Michelin restaurants
-$("searchInput").addEventListener("input", () => {
-  const q = $("searchInput").value.trim().toLowerCase();
-  if (!q) { $("searchHits").innerHTML = ""; return; }
+// Unified search across nodes, sides, 1km night spots, and 307 Michelin restaurants
+function runSearch(inputEl, hitsEl) {
+  const q = inputEl.value.trim().toLowerCase();
+  if (!q) { hitsEl.innerHTML = ""; return; }
   const hits = [];
 
   for (const [k, n] of Object.entries(NODES)) {
@@ -2343,15 +2953,18 @@ $("searchInput").addEventListener("input", () => {
     }
   }
 
-  $("searchHits").innerHTML = hits.length
+  hitsEl.innerHTML = hits.length
     ? hits.slice(0, 12).map(h => `<button class="hit-item" data-hit-type="${h.type}" data-hit-id="${esc(h.id)}" ${h.sideIdx != null ? `data-hit-side="${h.sideIdx}"` : ""}><span>${esc(h.title)}</span><span class="hit-tag">${esc(h.tag)}</span></button>`).join("")
     : `<div style="font-size:12px;color:var(--sg-muted);padding:6px">沒找到符合項目，試試站碼（DT21）、米其林店名（Odette）或「彩窗」。</div>`;
-});
+}
 
-// Pan, Pinch/Wheel Zoom, AND Free Manual Node Dragging on SVG
+$("searchInput").addEventListener("input", () => runSearch($("searchInput"), $("searchHits")));
+$("mobSearchInput").addEventListener("input", () => runSearch($("mobSearchInput"), $("mobSearchHits")));
+
+// Pan, Pinch/Wheel Zoom, AND Touch-Safe Manual Node Dragging on SVG
 const svg = $("map");
 const pointers = new Map();
-let moved = false, lastDragStamp = 0, downPt = null, candidateDragNode = null;
+let moved = false, lastDragStamp = 0, downPt = null, candidateDragNode = null, downPointerType = "mouse";
 
 function toLocal(cx, cy) {
   const r = svg.getBoundingClientRect();
@@ -2373,7 +2986,10 @@ svg.addEventListener("pointerdown", e => {
   if (!pointers.size) {
     moved = false;
     downPt = [e.clientX, e.clientY];
-    candidateDragNode = hitNode;
+    downPointerType = e.pointerType;
+    // Desktop mouse always drags nodes; touch devices drag nodes when ✋ Arrange Mode is ON (so normal panning never accidentally moves nodes!)
+    const canDragNode = hitNode && (e.pointerType === "mouse" || state.mobileDragNodes);
+    candidateDragNode = canDragNode ? hitNode : null;
     draggingNodeId = null;
   } else {
     moved = true;
@@ -2400,7 +3016,7 @@ svg.addEventListener("pointermove", e => {
       state.ty += (p1[1] - p0[1]) / 2;
       applyTransform();
     }
-  } else if (moved || Math.hypot(e.clientX - downPt[0], e.clientY - downPt[1]) > 5) {
+  } else if (moved || Math.hypot(e.clientX - downPt[0], e.clientY - downPt[1]) > 6) {
     if (!moved) {
       svg.setPointerCapture(e.pointerId);
       if (candidateDragNode && animPositions.has(candidateDragNode)) {
@@ -2465,9 +3081,9 @@ svg.addEventListener("wheel", e => {
   zoomAt(Math.exp(-e.deltaY * 0.0014), lx, ly);
 }, {passive: false});
 
-// Hover focus highlight (paused while actively dragging a node)
+// Hover focus highlight (desktop mouse only; paused while dragging)
 svg.addEventListener("mouseover", e => {
-  if (draggingNodeId) return;
+  if (draggingNodeId || isMobile()) return;
   const g = e.target.closest("[data-node]");
   const nid = g ? g.dataset.node : null;
   if (nid !== state.hover) { state.hover = nid; drawGraph(animPositions); }
@@ -2481,18 +3097,29 @@ function selectNode(id) {
   const n = currentModel.nodes.find(x => x.id === id);
   if (!n) return;
   if (n.kind === "hub" && state.day === -1 && state.mode === "graph") {
-    state.day = n.di; state.sel = null; refresh(true, true); return;
+    state.day = n.di; state.sel = null;
+    if (isMobile()) setSheet("closed");
+    refresh(true, true);
+    return;
   }
   state.sel = id;
   drawGraph(animPositions);
   renderInspector();
+  if (isMobile()) {
+    setSheet("peek");
+    focusOnNode(id);
+  }
 }
 
 svg.addEventListener("click", e => {
   if (performance.now() - lastDragStamp < 260) return;
+  closeMobileOverlays();
   const g = e.target.closest("[data-node]");
   if (g) selectNode(g.dataset.node);
-  else if (state.sel) { state.sel = null; drawGraph(animPositions); renderInspector(); }
+  else {
+    if (state.sel) { state.sel = null; drawGraph(animPositions); renderInspector(); }
+    if (isMobile() && state.sheetState !== "closed") setSheet("closed");
+  }
 });
 
 // Delegated Click Handlers
@@ -2504,17 +3131,64 @@ document.addEventListener("click", e => {
   }
   const d = b.dataset;
 
+  // Mobile Header & Sheet Controls
+  if (b.id === "mobSearchToggle") {
+    $("mobLensBar").classList.remove("open");
+    const open = $("mobSearchBar").classList.toggle("open");
+    if (open) setTimeout(() => $("mobSearchInput").focus(), 60);
+    return;
+  }
+  if (b.id === "mobLensTrigger") {
+    $("mobSearchBar").classList.remove("open");
+    $("mobLensBar").classList.toggle("open");
+    return;
+  }
+  if (b.id === "mobPeekBtn") { renderInspector(); setSheet("peek"); return; }
+  if (b.id === "sheetExpandBtn") { setSheet(state.sheetState === "full" ? "peek" : "full"); return; }
+  if (b.id === "sheetCloseBtn") { setSheet("closed"); return; }
+  if (b.id === "openMobileTools") { closeMobileOverlays(); $("toolsModal").classList.add("open"); return; }
+  if (b.id === "btnDragMode") {
+    state.mobileDragNodes = !state.mobileDragNodes;
+    renderChrome();
+    $("mobViewBadge").textContent = state.mobileDragNodes ? "✋ 調位模式：直接拖曳節點" : $("stageTitle").textContent;
+    return;
+  }
+
+  // Toolbox tiles
+  if (d.tool) {
+    $("toolsModal").classList.remove("open");
+    if (d.tool === "michelin") openMichelinModal(null);
+    else if (d.tool === "driver") openDriverCard("hotel");
+    else if (d.tool === "passport") { renderPassport(); $("passportModal").classList.add("open"); }
+    else if (d.tool === "theme") toggleTheme();
+    return;
+  }
+  if (d.mtog) {
+    if (d.mtog === "cross") state.showCross = !state.showCross;
+    if (d.mtog === "near") state.showNear = !state.showNear;
+    if (d.mtog === "alt") state.showAlt = !state.showAlt;
+    refresh(false, false);
+    return;
+  }
+
+  // Core Navigation
   if (d.mode) {
+    closeMobileOverlays();
     const prevMode = state.mode;
     state.mode = d.mode;
     if (state.mode === "radar") state.sel = null;
+    if (isMobile()) setSheet("closed");
     refresh(true, (prevMode === "graph" && d.mode === "geo") || (prevMode === "geo" && d.mode === "graph"));
   }
   if (d.day !== undefined) {
+    closeMobileOverlays();
     if (state.mode === "radar") state.mode = "graph";
-    state.day = +d.day; state.sel = null; refresh(true, true);
+    state.day = +d.day; state.sel = null;
+    if (isMobile()) setSheet("closed");
+    refresh(true, true);
   }
   if (d.lens) {
+    closeMobileOverlays();
     state.lens = d.lens;
     if (d.lens === "crowd" && state.mode !== "radar") { state.day = 2; state.variants[2] = "stay"; }
     refresh(false, true);
@@ -2536,12 +3210,7 @@ document.addEventListener("click", e => {
     refresh(false, true);
   }
 
-  if (b.id === "themeToggle") {
-    state.theme = state.theme === "atlas" ? "night" : "atlas";
-    document.body.dataset.theme = state.theme;
-    b.textContent = state.theme === "atlas" ? "🌙 夜色" : "☀️ 白晝";
-    drawGraph(animPositions);
-  }
+  if (b.id === "themeToggle") toggleTheme();
   if (b.id === "openMichelin") openMichelinModal(null);
   if (d.openmi !== undefined) openMichelinModal(d.openmi === "all" ? null : +d.openmi);
   if (d.mirank !== undefined) { state.miRank = d.mirank; state.miPage = 0; renderMichelinModal(); }
@@ -2553,11 +3222,60 @@ document.addEventListener("click", e => {
   if (d.driver) openDriverCard(d.driver);
   if (d.drivertab) openDriverCard(d.drivertab);
 
+  // Pocket List Actions
+  if (d.checkstop !== undefined) {
+    const id = +d.checkstop;
+    if (state.doneStops.has(id)) state.doneStops.delete(id);
+    else state.doneStops.add(id);
+    saveDoneStops();
+    renderPocketList();
+    drawGraph(animPositions);
+    return;
+  }
+  if (d.selectlist) {
+    state.sel = d.selectlist;
+    renderInspector();
+    if (isMobile()) setSheet("full");
+    return;
+  }
+  if (d.peekside !== undefined) {
+    state.sel = "s" + d.peekside;
+    renderInspector();
+    if (isMobile()) setSheet("peek");
+    return;
+  }
+  if (d.showongraph !== undefined) {
+    state.mode = "graph";
+    jumpToNode(+d.showongraph);
+    return;
+  }
+  if (d.viewgraphday !== undefined) {
+    state.mode = "graph";
+    state.day = +d.viewgraphday;
+    state.sel = null;
+    if (isMobile()) setSheet("closed");
+    refresh(true, true);
+    return;
+  }
+  if (d.openlistnode !== undefined) {
+    const id = +d.openlistnode;
+    const org = nodeOrigin.get(id);
+    if (org) {
+      state.day = org.di;
+      state.variants[org.di] = org.key;
+      state.sel = "n" + id;
+      refresh(true, false);
+      setTimeout(() => document.getElementById("pcard_" + id)?.scrollIntoView({behavior: "smooth", block: "center"}), 60);
+    }
+    return;
+  }
+
   if (d.select) {
     state.sel = d.select;
     drawGraph(animPositions);
     renderInspector();
     focusOnNode(d.select);
+    if (isMobile()) setSheet("peek");
   }
   if (d.opennode !== undefined) jumpToNode(+d.opennode);
   if (d.openside !== undefined) jumpToNode(+d.from, +d.openside);
@@ -2566,9 +3284,14 @@ document.addEventListener("click", e => {
     state.day = +d.jumpday;
     if (d.jumpvar) state.variants[state.day] = d.jumpvar;
     state.sel = null;
+    if (isMobile()) setSheet("closed");
     refresh(true, true);
   }
-  if (d.openradar) { state.mode = "radar"; state.radarRoute = "ALL"; state.sel = null; refresh(true, false); }
+  if (d.openradar) {
+    state.mode = "radar"; state.radarRoute = "ALL"; state.sel = null;
+    if (isMobile()) setSheet("closed");
+    refresh(true, false);
+  }
   if (d.stamp) toggleStamp(d.stamp);
   if (d.jumpstamp) {
     const st = STAMPS.find(x => x.id === d.jumpstamp);
@@ -2576,10 +3299,13 @@ document.addEventListener("click", e => {
     if (st) jumpToNode(st.nodeId, st.sideIdx);
   }
   if (d.hitType) {
-    $("searchInput").value = "";
-    $("searchHits").innerHTML = "";
+    $("searchInput").value = ""; $("searchHits").innerHTML = "";
+    $("mobSearchInput").value = ""; $("mobSearchHits").innerHTML = "";
+    closeMobileOverlays();
     if (d.hitType === "radar") {
-      state.mode = "radar"; state.radarRoute = "ALL"; state.sel = d.hitId; refresh(true, false);
+      state.mode = "radar"; state.radarRoute = "ALL"; state.sel = d.hitId;
+      refresh(true, false);
+      if (isMobile()) setSheet("peek");
     } else if (d.hitType === "side") {
       jumpToNode(+d.hitId, +d.hitSide);
     } else if (d.hitType === "michelin") {
@@ -2590,15 +3316,17 @@ document.addEventListener("click", e => {
   }
 });
 
-// Keyboard arrow navigation within a day
+// Keyboard shortcuts
 document.addEventListener("keydown", e => {
   if (e.key === "Escape") {
     $("passportModal").classList.remove("open");
     $("driverModal").classList.remove("open");
     $("michelinModal").classList.remove("open");
+    $("toolsModal").classList.remove("open");
+    closeMobileOverlays();
     return;
   }
-  if (document.activeElement?.tagName === "INPUT" || state.day < 0 || state.mode === "radar") return;
+  if (document.activeElement?.tagName === "INPUT" || state.day < 0 || state.mode === "radar" || state.mode === "list") return;
   if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
     const ids = currentVariant(state.day).ids;
     const curIdx = state.sel?.startsWith("n") ? ids.indexOf(+state.sel.slice(1)) : -1;
@@ -2608,6 +3336,17 @@ document.addEventListener("keydown", e => {
       drawGraph(animPositions);
       renderInspector();
     }
+  }
+});
+
+// Responsive orientation / breakpoint sync
+let lastMobileFlag = isMobile();
+window.addEventListener("resize", () => {
+  const nowMob = isMobile();
+  if (nowMob !== lastMobileFlag) {
+    lastMobileFlag = nowMob;
+    if (!nowMob) setSheet("closed");
+    refresh(true, false);
   }
 });
 
