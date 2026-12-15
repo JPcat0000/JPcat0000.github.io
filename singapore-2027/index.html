@@ -7,6 +7,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="獅城跨年圖譜">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon-192.png">
 <title>獅城跨年・活體知識圖譜｜Singapore 2026–2027 Living Travel Atlas</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230e7469'/><text x='16' y='21' text-anchor='middle' font-size='14' font-weight='800' fill='white' font-family='sans-serif'>SG</text></svg>">
 <style>
@@ -899,6 +901,138 @@ body[data-theme="night"] .pcard-btn.primary{color:#06211f}
   .mi-filter-row{grid-template-columns:1fr}
   .mi-grid{grid-template-columns:1fr}
   .stamp-grid{grid-template-columns:1fr}
+  #openPrep,#openWallet{display:none}
+  .brand{min-width:0;overflow:hidden}
+  .brand h1{font-size:14.5px;overflow:hidden;text-overflow:ellipsis}
+  .top-actions{flex-shrink:0}
+}
+
+/* Live Trip Clock Bar & SVG Live Beacon */
+.clock-bar{
+  display:none;flex-wrap:wrap;align-items:center;justify-content:space-between;
+  gap:8px 14px;padding:10px 14px;border-radius:14px;
+  background:var(--sg-surface);border:1px solid var(--sg-teal);
+  box-shadow:var(--sg-shadow-sm);flex-shrink:0;
+}
+.clock-bar.open{display:flex;animation:fadeSlide .2s ease}
+.clock-main{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0}
+.clock-live-dot{
+  width:9px;height:9px;border-radius:50%;background:var(--sg-teal);flex-shrink:0;
+  box-shadow:0 0 0 4px var(--sg-teal-soft);
+}
+.clock-time{font-weight:900;font-size:13.5px;font-variant-numeric:tabular-nums;color:var(--sg-teal)}
+.clock-status{font-size:13px;font-weight:700;color:var(--sg-ink)}
+.clock-deadline{
+  font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;
+  background:var(--sg-amber-soft);color:var(--sg-amber);
+}
+.clock-tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.clock-select{
+  padding:5px 8px;border-radius:8px;font-size:12px;font-weight:600;
+  border:1px solid var(--sg-border);background:var(--sg-surface-2);color:var(--sg-ink);
+}
+.live-beacon{
+  fill:none;stroke:#10b981;stroke-width:3;
+  transform-box:fill-box;transform-origin:center;
+  animation:liveBeacon 1.8s ease-out infinite;
+}
+@keyframes liveBeacon{0%{transform:scale(1);opacity:.95}100%{transform:scale(1.85);opacity:0}}
+.pcard.live-now{
+  border-color:#10b981;box-shadow:0 0 0 2px rgba(16,185,129,.22);
+}
+
+/* Pre-Trip & Packing Checklist Modal */
+.prep-tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.prep-summary{
+  display:flex;justify-content:space-between;align-items:center;gap:10px;
+  padding:10px 12px;border-radius:12px;background:var(--sg-surface-2);
+  border:1px solid var(--sg-border);margin-bottom:10px;font-size:12.5px;
+}
+.prep-cat{
+  font-size:12px;font-weight:800;color:var(--sg-teal);letter-spacing:.04em;
+  margin:12px 0 6px;display:flex;justify-content:space-between;align-items:center;
+}
+.prep-list{display:flex;flex-direction:column;gap:6px}
+.prep-item{
+  display:flex;align-items:flex-start;gap:9px;padding:9px 11px;border-radius:11px;
+  border:1px solid var(--sg-border);background:var(--sg-surface-2);
+  transition:opacity .15s ease;
+}
+.prep-item.done{opacity:.56}
+.prep-item.done .prep-name{text-decoration:line-through}
+.prep-chk{
+  width:22px;height:22px;border-radius:7px;flex-shrink:0;margin-top:1px;
+  border:2px solid var(--sg-border-strong);background:var(--sg-surface);
+  display:grid;place-items:center;font-weight:900;font-size:12px;color:#fff;
+}
+.prep-item.done .prep-chk{background:var(--sg-teal);border-color:var(--sg-teal)}
+.prep-name{font-size:13px;font-weight:700;color:var(--sg-ink)}
+.prep-note{font-size:11.5px;color:var(--sg-muted);margin-top:2px}
+.prep-add-row{
+  display:flex;gap:6px;margin-top:12px;padding-top:10px;border-top:1px solid var(--sg-border);
+}
+
+/* Offline Currency Converter & Expense Tracker Modal */
+.conv-card{
+  padding:13px;border-radius:14px;background:var(--sg-surface-2);
+  border:1px solid var(--sg-border);margin-bottom:12px;
+}
+.conv-rate-row{
+  display:flex;justify-content:space-between;align-items:center;gap:8px;
+  font-size:12px;color:var(--sg-muted);margin-bottom:8px;flex-wrap:wrap;
+}
+.rate-input{
+  width:72px;padding:3px 7px;border-radius:7px;font-weight:800;text-align:center;
+  border:1px solid var(--sg-border-strong);background:var(--sg-surface);color:var(--sg-ink);
+}
+.conv-grid{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center}
+.conv-field{
+  display:flex;align-items:center;gap:6px;padding:8px 11px;border-radius:11px;
+  border:1px solid var(--sg-border-strong);background:var(--sg-surface);
+}
+.conv-field span{font-weight:800;font-size:13px;color:var(--sg-teal)}
+.conv-field input{
+  width:100%;border:none;background:none;font-size:18px;font-weight:800;
+  font-variant-numeric:tabular-nums;outline:none;color:var(--sg-ink);
+}
+.quick-amts{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px}
+.budget-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.stat-box{
+  padding:9px 10px;border-radius:11px;background:var(--sg-surface-2);
+  border:1px solid var(--sg-border);
+}
+.stat-box small{display:block;font-size:11px;color:var(--sg-muted);font-weight:700}
+.stat-box strong{font-size:15px;font-weight:900;font-variant-numeric:tabular-nums;color:var(--sg-ink)}
+.exp-form{
+  display:grid;grid-template-columns:1.5fr 0.9fr 0.75fr 0.85fr auto;gap:6px;margin-bottom:10px;
+}
+.exp-input{
+  width:100%;padding:7px 9px;border-radius:9px;font-size:12.5px;
+  border:1px solid var(--sg-border);background:var(--sg-surface-2);color:var(--sg-ink);
+}
+.exp-list{display:flex;flex-direction:column;gap:6px;max-height:240px;overflow-y:auto}
+.exp-row{
+  display:flex;justify-content:space-between;align-items:center;gap:8px;
+  padding:8px 10px;border-radius:10px;background:var(--sg-surface-2);
+  border:1px solid var(--sg-border);font-size:12.5px;
+}
+.exp-del{
+  padding:3px 7px;border-radius:7px;font-size:11.5px;font-weight:700;
+  color:var(--sg-coral);background:var(--sg-coral-soft);
+}
+.pwa-badge{
+  display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;
+  font-size:11.5px;font-weight:700;background:var(--sg-teal-soft);color:var(--sg-teal);
+}
+@media(max-width:820px){
+  .clock-bar{border-radius:0;border-left:none;border-right:none;border-top:none;padding:8px 11px}
+}
+@media(max-width:600px){
+  .budget-stats{grid-template-columns:1fr 1fr}
+  .budget-stats .stat-box:last-child{grid-column:1 / -1}
+  .exp-form{grid-template-columns:1fr 82px 1fr;gap:7px}
+  #expTitle{grid-column:1 / -1}
+  #expAddBtn{grid-column:1 / -1;justify-content:center;padding:9px 12px;font-size:13px}
 }
 </style>
 </head>
@@ -910,7 +1044,7 @@ body[data-theme="night"] .pcard-btn.primary{color:#06211f}
       <div class="brand-seal">SG</div>
       <div>
         <div class="brand-kicker">SINGAPORE 2026–2027 · LIVING TRAVEL ATLAS</div>
-        <h1>獅城跨年・活體知識圖譜</h1>
+        <h1>獅城跨年<span class="desk-only">・活體知識圖譜</span></h1>
       </div>
     </div>
     <div class="top-actions">
@@ -920,12 +1054,15 @@ body[data-theme="night"] .pcard-btn.primary{color:#06211f}
         <button class="mode-btn" data-mode="radar" aria-pressed="false">🌙 一公里夜遊</button>
         <button class="mode-btn" data-mode="list" aria-pressed="false">📋 逐站清單</button>
       </div>
+      <button class="chip-btn" id="clockToggle" aria-label="即時行程時鐘">🕒 <span id="clockPillText">時鐘</span></button>
       <button class="chip-btn mob-only" id="mobSearchToggle" aria-label="搜尋">⌕</button>
       <button class="chip-btn mob-only" id="mobLensTrigger" aria-label="實境情境切換">☀️ 正常</button>
+      <button class="chip-btn" id="openPrep">🧳 行前 <span class="passport-count" id="prepCount">0/34</span></button>
+      <button class="chip-btn" id="openWallet">💱 匯率記帳</button>
       <button class="chip-btn" id="openMichelin">★ 米其林 <span class="passport-count" style="background:var(--sg-coral)" id="miBadge">307</span></button>
-      <button class="chip-btn" id="openPassport">🔖 彩蛋護照 <span class="passport-count" id="passportCount">0/8</span></button>
-      <button class="chip-btn" id="openDriverQuick">🚕 司機大字卡</button>
-      <button class="chip-btn" id="themeToggle" aria-label="切換日夜主題">🌙 夜色</button>
+      <button class="chip-btn" id="openPassport">🔖 <span class="passport-count" id="passportCount">0/8</span></button>
+      <button class="chip-btn" id="openDriverQuick">🚕</button>
+      <button class="chip-btn" id="themeToggle" aria-label="切換日夜主題">🌙</button>
     </div>
   </header>
 
@@ -938,6 +1075,32 @@ body[data-theme="night"] .pcard-btn.primary{color:#06211f}
       <button class="lens-btn" data-lens="rain" aria-pressed="false">⛈️ 雷雨避雨</button>
       <button class="lens-btn" data-lens="tired" aria-pressed="false">🪫 沒電保底</button>
       <button class="lens-btn" data-lens="crowd" aria-pressed="false">🎆 跨年封控</button>
+    </div>
+  </section>
+
+  <!-- LIVE TRIP CLOCK & TIME SIMULATOR BAR -->
+  <section class="clock-bar" id="liveClockBar" aria-label="即時新加坡時間與下一站導航">
+    <div class="clock-main">
+      <span class="clock-live-dot"></span>
+      <span class="clock-time" id="clockSGT">SG --:--</span>
+      <span class="clock-status" id="clockStatus">載入中…</span>
+      <span class="clock-deadline" id="clockDeadline" style="display:none"></span>
+    </div>
+    <div class="clock-tools">
+      <button class="pcard-btn primary" id="clockJumpNow" style="display:none">📍 跳到現在這站</button>
+      <select class="clock-select" id="clockSimSelect" aria-label="預演旅途時間">
+        <option value="">🕒 真實新加坡時間</option>
+        <option value="2026-12-30T08:30">預演：12/30 08:30 星耀樟宜</option>
+        <option value="2026-12-30T19:15">預演：12/30 19:15 老巴剎</option>
+        <option value="2026-12-31T10:15">預演：12/31 10:15 雙冷室</option>
+        <option value="2026-12-31T14:20">預演：12/31 14:20 鴨子船報到前</option>
+        <option value="2026-12-31T21:15">預演：12/31 21:15 跨年北岸決策</option>
+        <option value="2027-01-01T14:00">預演：1/1 14:00 元旦市區／加東</option>
+        <option value="2027-01-02T08:15">預演：1/2 08:15 花柏山排纜車</option>
+        <option value="2027-01-02T19:40">預演：1/2 19:40 USS 晚間煙火</option>
+        <option value="2027-01-03T07:50">預演：1/3 07:50 前往樟宜 T1</option>
+      </select>
+      <button class="chip-btn" id="clockCloseBtn" style="padding:4px 8px;min-height:28px">收合</button>
     </div>
   </section>
 
@@ -1027,7 +1190,7 @@ body[data-theme="night"] .pcard-btn.primary{color:#06211f}
           <span><i class="legend-solid"></i>動線順序</span>
           <span><i class="legend-dash"></i>跨日錨點／備案</span>
         </div>
-        <span style="font-size:11.5px">單檔離線可用 · 含 2026 米其林 307 家 · 無個資／訂位碼</span>
+        <span style="font-size:11.5px" id="pwaFooterStatus">PWA 離線可用 · 含 2026 米其林 307 家 · 無個資／訂位碼</span>
       </div>
     </section>
 
@@ -1051,8 +1214,8 @@ body[data-theme="night"] .pcard-btn.primary{color:#06211f}
   </main>
 
   <footer class="footer-note">
-    <span>資料依據：12/14 跨年行前主線、逐段走法、餐飲地圖總表、飯店一公里夜遊、2026 米其林名錄與在地社群核實。</span>
-    <span>離線單檔版 · 節點手動位置、進度勾選與集章自動存於本機瀏覽器</span>
+    <span>資料依據：12/14 跨年行前主線、逐段走法、餐飲地圖總表、飯店一公里夜遊、行李打包 V2 與 2026 米其林名錄。</span>
+    <span>PWA 真離線版 · 打包進度、記帳、節點位置與集章全存於本機瀏覽器</span>
   </footer>
 </div>
 
@@ -1070,12 +1233,15 @@ body[data-theme="night"] .pcard-btn.primary{color:#06211f}
   <div class="modal-box">
     <div class="modal-head">
       <div>
-        <div class="brand-kicker">TRAVEL TOOLBOX · 隨身工具與圖層篩選</div>
+        <div class="brand-kicker">TRAVEL TOOLBOX · 隨身工具與離線狀態</div>
         <h2 id="toolsTitle">旅人百寶箱</h2>
+        <div style="margin-top:6px"><span class="pwa-badge" id="pwaToolboxBadge">📡 單檔離線可用</span></div>
       </div>
       <button class="close-x" data-close="toolsModal" aria-label="關閉">×</button>
     </div>
     <div class="tools-grid">
+      <button class="tool-tile" data-tool="prep"><strong>🧳 行前與打包 (<span id="mobPrepCount">0/34</span>)</strong><span>票券核對・雨衣轉接頭・自訂</span></button>
+      <button class="tool-tile" data-tool="wallet"><strong>💱 匯率與記帳</strong><span>SGD↔TWD 速算・預算・匯出 CSV</span></button>
       <button class="tool-tile" data-tool="michelin"><strong>★ 米其林 307 家</strong><span>星級・必比登・據點聯查</span></button>
       <button class="tool-tile" data-tool="driver"><strong>🚕 司機大字卡</strong><span>Hotel Mi／花柏山／T1 出境</span></button>
       <button class="tool-tile" data-tool="passport"><strong>🔖 彩蛋護照 (<span id="mobPassportCount">0/8</span>)</strong><span>8 個轉角冷知識集章</span></button>
@@ -1089,6 +1255,92 @@ body[data-theme="night"] .pcard-btn.primary{color:#06211f}
       <button class="mini-toggle" data-mtog="near" aria-pressed="true">附近／彩蛋</button>
       <button class="mini-toggle" data-mtog="alt" aria-pressed="true">改道備案</button>
     </div>
+  </div>
+</div>
+
+<!-- PRE-TRIP TICKETS & PACKING CHECKLIST MODAL -->
+<div class="modal-backdrop" id="prepModal" role="dialog" aria-modal="true" aria-labelledby="prepTitle">
+  <div class="modal-box wide">
+    <div class="modal-head">
+      <div>
+        <div class="brand-kicker">PRE-TRIP & PACKING V2 · 跨年季風裝備與票券核對</div>
+        <h2 id="prepTitle">行李＆票券行前檢查清單</h2>
+        <div style="font-size:12.5px;color:var(--sg-muted);margin-top:3px">結合 12/30–1/3 季風濕季氣候（降雨率 45%、溫差逾 10°C）與雙人已出票檢核；進度存於本機。</div>
+      </div>
+      <button class="close-x" data-close="prepModal" aria-label="關閉">×</button>
+    </div>
+    <div class="prep-tabs" id="prepTabs"></div>
+    <div class="prep-summary" id="prepSummary"></div>
+    <div id="prepBody"></div>
+    <div class="prep-add-row">
+      <input type="text" id="prepNewInput" class="exp-input" placeholder="新增自訂打包或待辦項目（例：備用充電線、太陽眼鏡）">
+      <button class="pcard-btn primary" id="prepAddBtn">＋ 加入</button>
+    </div>
+  </div>
+</div>
+
+<!-- OFFLINE SGD <-> TWD CONVERTER & TRIP EXPENSE TRACKER MODAL -->
+<div class="modal-backdrop" id="walletModal" role="dialog" aria-modal="true" aria-labelledby="walletTitle">
+  <div class="modal-box wide">
+    <div class="modal-head">
+      <div>
+        <div class="brand-kicker">OFFLINE WALLET · 離線匯率速算與雙人旅費記帳</div>
+        <h2 id="walletTitle">新幣匯率＆旅費即時記帳</h2>
+        <div style="font-size:12.5px;color:var(--sg-muted);margin-top:3px">100% 離線計算與記帳，基準匯率 24.5（可自行微調），支援一鍵匯出 CSV。</div>
+      </div>
+      <button class="close-x" data-close="walletModal" aria-label="關閉">×</button>
+    </div>
+    <div class="conv-card">
+      <div class="conv-rate-row">
+        <span>即時雙向換算（1 SGD = <input type="number" step="0.1" min="1" id="rateInput" class="rate-input" value="24.5"> TWD）</span>
+        <button class="pcard-btn primary" id="sendConvToExp">＋ 帶入下方記帳</button>
+      </div>
+      <div class="conv-grid">
+        <label class="conv-field"><span>S$</span><input type="number" inputmode="decimal" id="convSGD" placeholder="15" value="15"></label>
+        <div style="text-align:center;font-weight:900;color:var(--sg-subtle)">⇄</div>
+        <label class="conv-field"><span>NT$</span><input type="number" inputmode="decimal" id="convTWD" placeholder="368"></label>
+      </div>
+      <div class="quick-amts">
+        <button class="var-btn" data-qsgd="5">S$5</button>
+        <button class="var-btn" data-qsgd="10">S$10</button>
+        <button class="var-btn" data-qsgd="15">S$15</button>
+        <button class="var-btn" data-qsgd="25">S$25</button>
+        <button class="var-btn" data-qsgd="50">S$50</button>
+        <button class="var-btn" data-qsgd="100">S$100</button>
+      </div>
+    </div>
+
+    <div class="budget-stats" id="budgetStats"></div>
+    <div style="margin-bottom:10px">
+      <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--sg-muted);margin-bottom:4px">
+        <span>現場花費對照基準（原估餐飲 NT$7,644 ＋ 交通 NT$1,450 ＝ NT$9,094）</span>
+        <span id="budgetPct">0%</span>
+      </div>
+      <div class="progress-track" style="width:100%"><div class="progress-fill" id="budgetFill" style="width:0%"></div></div>
+    </div>
+
+    <div class="exp-form">
+      <input type="text" id="expTitle" class="exp-input" placeholder="項目（例：老巴剎沙嗲、Mr. Coconut）">
+      <input type="number" inputmode="decimal" id="expAmt" class="exp-input" placeholder="金額">
+      <select id="expCur" class="exp-input" aria-label="幣別"><option value="SGD">SGD</option><option value="TWD">TWD</option></select>
+      <select id="expCat" class="exp-input" aria-label="分類">
+        <option value="🍜 餐飲">🍜 餐飲</option>
+        <option value="🚇 交通">🚇 交通</option>
+        <option value="🛍️ 購物">🛍️ 購物</option>
+        <option value="🎟️ 娛樂">🎟️ 娛樂</option>
+        <option value="📦 其他">📦 其他</option>
+      </select>
+      <button class="pcard-btn primary" id="expAddBtn">記一筆</button>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:8px;flex-wrap:wrap">
+      <strong style="font-size:12.5px;color:var(--sg-muted)">已記帳明細（<span id="expCount">0</span> 筆）</strong>
+      <div style="display:flex;gap:6px">
+        <button class="chip-btn" id="expExportBtn" style="padding:4px 9px;min-height:28px">⬇ 匯出 CSV</button>
+        <button class="chip-btn" id="expClearBtn" style="padding:4px 9px;min-height:28px;color:var(--sg-coral)">清空</button>
+      </div>
+    </div>
+    <div class="exp-list" id="expList"></div>
   </div>
 </div>
 
@@ -1390,11 +1642,128 @@ const TRANSIT_META = [
   {id:"GRAB",label:"Grab 決策",color:"#059669"}
 ];
 
+const BUDGET_BASELINE_TWD = 9094; // 現場餐飲 NT$7,644 + 交通 NT$1,450（雙人）
+
+const PREP_ITEMS = [
+  // 🎫 票券與行前主線 (9)
+  {id:"t01",group:"tickets",cat:"🎫 票券與行前待辦",title:"12/31 雙冷室＋擎天樹觀景台原票",note:"PDF 印出兩頁紙本，每人隨身帶自己的一頁"},
+  {id:"t02",group:"tickets",cat:"🎫 票券與行前待辦",title:"12/31 15:30 中文鴨子船憑證",note:"15:00 前至 Suntec Tower 2 L1 #01-K8 報到"},
+  {id:"t03",group:"tickets",cat:"🎫 票券與行前待辦",title:"1/2 SkyOrb 纜車 SkyPass 憑證",note:"花柏山 L2 每人各掃自己的 QR，勿與 USS 混用"},
+  {id:"t04",group:"tickets",cat:"🎫 票券與行前待辦",title:"1/2 新加坡環球影城 USS 電子票",note:"兩人兩張電子票確認離線可開啟"},
+  {id:"t05",group:"tickets",cat:"🎫 票券與行前待辦",title:"雙人旅遊平安與不便險",note:"涵蓋 12/29 晚出發至 1/3 返家全程"},
+  {id:"t06",group:"tickets",cat:"🎫 票券與行前待辦",title:"雙人上網 eSIM＋Grab 台灣門號驗證",note:"出國前在台灣先完成 Grab 簡訊驗證與綁卡"},
+  {id:"t07",group:"tickets",cat:"🎫 票券與行前待辦",title:"桃機外圍停車預約與接駁資訊",note:"記下接駁電話與回程航廈集合柱號"},
+  {id:"t08",group:"tickets",cat:"🎫 票券與行前待辦",title:"SG Arrival Card 免費線上填報",note:"12/28 起至 ICA 官網免費填寫（填 TR873 與 Hotel Mi Bencoolen）"},
+  {id:"t09",group:"tickets",cat:"🎫 票券與行前待辦",title:"雙手機飛航模式離線實測",note:"確認本 PWA 離線開啟、LTA 中文 MRT 圖、USS 中文圖與憑證皆可讀"},
+
+  // 🌧️ 跨年季風雨具 (4)
+  {id:"p01",group:"packing",cat:"🌧️ 跨年季風雨具（降雨率 45%）",title:"抗風折疊晴雨傘",note:"防午後熱帶雷陣雨兼擋 UV 9–11 烈日"},
+  {id:"p02",group:"packing",cat:"🌧️ 跨年季風雨具（降雨率 45%）",title:"輕便雨衣（兩人各備）",note:"12/31 濱海灣跨年人潮與 1/2 USS 撐傘不便時必備"},
+  {id:"p03",group:"packing",cat:"🌧️ 跨年季風雨具（降雨率 45%）",title:"防滑快乾好走鞋",note:"日均破萬步＋雨後騎樓地磚易滑"},
+  {id:"p04",group:"packing",cat:"🌧️ 跨年季風雨具（降雨率 45%）",title:"替換備用襪 1–2 雙",note:"隨身包放一雙，踩濕時進冷氣房可馬上換"},
+
+  // 📄 證件與支付 (5)
+  {id:"p05",group:"packing",cat:"📄 證件與支付",title:"護照（效期大於 6 個月）",note:"每人隨身確認，含自動通關資格"},
+  {id:"p06",group:"packing",cat:"📄 證件與支付",title:"護照與保單離線備份",note:"手機離線相簿存一份備用"},
+  {id:"p07",group:"packing",cat:"📄 證件與支付",title:"海外感應式信用卡 ×2（Visa/Master）",note:"直接刷新加坡 MRT／公車閘門免買交通卡"},
+  {id:"p08",group:"packing",cat:"📄 證件與支付",title:"少量新幣現金（S$100–200）",note:"熟食中心、小販攤位與老巴剎沙嗲用"},
+  {id:"p09",group:"packing",cat:"📄 證件與支付",title:"機票／Hotel Mi／保險確認單",note:"紙本或手機離線檔備查"},
+
+  // 🔌 電子與電力 (5)
+  {id:"p10",group:"packing",cat:"🔌 電子與電力",title:"手機與快充線／多孔充電頭",note:"含回程備用線"},
+  {id:"p11",group:"packing",cat:"🔌 電子與電力",title:"英式三腳扁型轉接頭（G 型 230V）",note:"新加坡插座規格，強烈建議至少帶 2 個"},
+  {id:"p12",group:"packing",cat:"🔌 電子與電力",title:"行動電源（標示 Wh 隨身帶）",note:"嚴禁託運！注意酷航機上規範（不可於機上充放電）"},
+  {id:"p13",group:"packing",cat:"🔌 電子與電力",title:"相機／記憶卡／備用電池",note:"跨年煙火與星耀樟宜夜景用"},
+  {id:"p14",group:"packing",cat:"🔌 電子與電力",title:"先下載 myENV App",note:"新加坡氣象局官方即時降雨與閃電雷達"},
+
+  // 👕 溫差穿搭 (4)
+  {id:"p15",group:"packing",cat:"👕 溫差穿搭（室內外差 10°C+）",title:"排汗快乾短袖上衣（5–6 件）",note:"濕熱高溫流汗快乾最重要"},
+  {id:"p16",group:"packing",cat:"👕 溫差穿搭（室內外差 10°C+）",title:"輕薄防風防潑水外套",note:"冷氣強的雙冷室、紅眼機艙、商場與傍晚海風必備"},
+  {id:"p17",group:"packing",cat:"👕 溫差穿搭（室內外差 10°C+）",title:"薄長褲／透氣短褲與睡衣",note:"依當日走法搭配"},
+  {id:"p18",group:"packing",cat:"👕 溫差穿搭（室內外差 10°C+）",title:"泳衣與拖鞋",note:"Hotel Mi Bencoolen 附設室外泳池與房內穿"},
+
+  // ✈️ 紅眼機上與隨身小物 (3)
+  {id:"p19",group:"packing",cat:"✈️ 紅眼機上與隨身小物",title:"頸枕／眼罩／耳塞",note:"12/30 TR873 紅眼班機補眠神器"},
+  {id:"p20",group:"packing",cat:"✈️ 紅眼機上與隨身小物",title:"防曬乳 SPF50+ 與墨鏡",note:"赤道紫外線 UV 9–11 必備"},
+  {id:"p21",group:"packing",cat:"✈️ 紅眼機上與隨身小物",title:"面紙包（占位 Chope）與濕紙巾／防蚊液",note:"新加坡熟食中心習慣用面紙占位，吃沙嗲擦手必備"},
+
+  // 🧴 洗漱與個人藥品 (4)
+  {id:"p22",group:"packing",cat:"🧴 洗漱與個人藥品",title:"牙刷牙膏與個人洗沐組",note:"環保減塑飯店可能不主動提供全套備品"},
+  {id:"p23",group:"packing",cat:"🧴 洗漱與個人藥品",title:"隨身小毛巾／擦汗巾",note:"戶外高濕度隨時擦汗"},
+  {id:"p24",group:"packing",cat:"🧴 洗漱與個人藥品",title:"常備藥（OK 繃／腸胃／感冒／個人每日藥）",note:"依個人需求帶足 6 天份量"},
+  {id:"p25",group:"packing",cat:"🧴 洗漱與個人藥品",title:"口罩與護唇膏／保濕小物",note:"機艙與冷氣房乾燥用"}
+];
+
+const TRIP_SLOTS = [
+  // 12/29 - 12/30 紅眼出發
+  {di:0,id:0,start:"2026-12-29T21:00",end:"2026-12-30T00:00"},
+  {di:0,id:46,start:"2026-12-30T00:00",end:"2026-12-30T06:30"},
+  // 12/30 抵達＋市區
+  {di:1,id:1,start:"2026-12-30T06:30",end:"2026-12-30T08:00"},
+  {di:1,id:2,start:"2026-12-30T08:00",end:"2026-12-30T10:40"},
+  {di:1,id:3,start:"2026-12-30T10:40",end:"2026-12-30T12:00"},
+  {di:1,id:4,start:"2026-12-30T12:00",end:"2026-12-30T15:00"},
+  {di:1,id:5,start:"2026-12-30T15:00",end:"2026-12-30T17:30"},
+  {di:1,id:6,start:"2026-12-30T17:30",end:"2026-12-30T18:50"},
+  {di:1,id:7,start:"2026-12-30T18:50",end:"2026-12-30T20:15"},
+  {di:1,id:8,start:"2026-12-30T20:15",end:"2026-12-30T22:00"},
+  // 12/31 跨年核心日
+  {di:2,id:9,start:"2026-12-31T07:30",end:"2026-12-31T08:25"},
+  {di:2,id:10,start:"2026-12-31T08:25",end:"2026-12-31T11:30"},
+  {di:2,id:11,start:"2026-12-31T11:30",end:"2026-12-31T12:00"},
+  {di:2,id:12,start:"2026-12-31T12:00",end:"2026-12-31T14:15"},
+  {di:2,id:13,start:"2026-12-31T14:15",end:"2026-12-31T16:35"},
+  {di:2,id:14,start:"2026-12-31T16:35",end:"2026-12-31T18:30"},
+  {di:2,id:15,start:"2026-12-31T18:30",end:"2026-12-31T22:30"},
+  {di:2,id:16,start:"2026-12-31T22:30",end:"2027-01-01T00:15"},
+  {di:2,id:17,start:"2027-01-01T00:15",end:"2027-01-01T02:00"},
+  // 1/1 元旦（三方案）
+  {di:3,v:"a",id:18,start:"2027-01-01T10:30",end:"2027-01-01T13:00"},
+  {di:3,v:"a",id:19,start:"2027-01-01T13:00",end:"2027-01-01T16:15"},
+  {di:3,v:"a",id:20,start:"2027-01-01T16:15",end:"2027-01-01T18:30"},
+  {di:3,v:"a",id:21,start:"2027-01-01T18:30",end:"2027-01-01T21:30"},
+  {di:3,v:"b",id:22,start:"2027-01-01T10:30",end:"2027-01-01T15:00"},
+  {di:3,v:"b",id:23,start:"2027-01-01T15:00",end:"2027-01-01T17:30"},
+  {di:3,v:"b",id:24,start:"2027-01-01T17:30",end:"2027-01-01T19:45"},
+  {di:3,v:"b",id:25,start:"2027-01-01T19:45",end:"2027-01-01T21:45"},
+  {di:3,v:"c",id:26,start:"2027-01-01T10:00",end:"2027-01-01T11:15"},
+  {di:3,v:"c",id:27,start:"2027-01-01T11:15",end:"2027-01-01T15:30"},
+  {di:3,v:"c",id:28,start:"2027-01-01T15:30",end:"2027-01-01T17:30"},
+  {di:3,v:"c",id:29,start:"2027-01-01T17:30",end:"2027-01-01T20:45"},
+  // 1/2 聖淘沙 USS 全日
+  {di:4,id:30,start:"2027-01-02T06:45",end:"2027-01-02T07:20"},
+  {di:4,id:31,start:"2027-01-02T07:20",end:"2027-01-02T08:40"},
+  {di:4,id:32,start:"2027-01-02T08:40",end:"2027-01-02T09:15"},
+  {di:4,id:40,start:"2027-01-02T09:15",end:"2027-01-02T10:00"},
+  {di:4,id:33,start:"2027-01-02T10:00",end:"2027-01-02T19:20"},
+  {di:4,id:34,start:"2027-01-02T19:20",end:"2027-01-02T20:15"},
+  {di:4,id:41,start:"2027-01-02T20:15",end:"2027-01-02T20:30"},
+  {di:4,id:42,start:"2027-01-02T20:30",end:"2027-01-02T20:55"},
+  {di:4,id:35,start:"2027-01-02T20:55",end:"2027-01-02T22:15"},
+  // 1/3 返台
+  {di:5,id:36,start:"2027-01-03T06:30",end:"2027-01-03T07:35"},
+  {di:5,id:37,start:"2027-01-03T07:35",end:"2027-01-03T09:20"},
+  {di:5,id:38,start:"2027-01-03T09:20",end:"2027-01-03T12:20"},
+  {di:5,id:39,start:"2027-01-03T12:20",end:"2027-01-03T18:30"}
+];
+
+const TRIP_DEADLINES = [
+  {at:"2026-12-29T22:50",label:"桃園 T1 報到目標"},
+  {at:"2026-12-30T01:50",label:"TR873 起飛"},
+  {at:"2026-12-31T15:00",label:"中文鴨子船報到截止"},
+  {at:"2026-12-31T22:30",label:"濱海灣跨年煙火開始"},
+  {at:"2027-01-02T07:15",label:"USS 日離店出發"},
+  {at:"2027-01-02T08:45",label:"SkyOrb 纜車開駛"},
+  {at:"2027-01-03T07:35",label:"退房離店往機場"},
+  {at:"2027-01-03T09:20",label:"樟宜 T1 到達目標"},
+  {at:"2027-01-03T12:20",label:"TR872 返台起飛"}
+];
+
 /* =========================================================================
    2. STATE & PERSISTENCE
    ========================================================================= */
 const state = {
-  mode: "graph",     // "graph" | "geo" | "radar"
+  mode: "graph",     // "graph" | "geo" | "radar" | "list"
   day: -1,           // -1 = overview, 0..5 = specific day
   variants: {},      // dayIndex -> variantKey
   lens: "normal",    // "normal" | "rain" | "tired" | "crowd"
@@ -1415,7 +1784,14 @@ const state = {
   miRank: "",        // "" | "三星" | "二星" | "一星" | "必比登" | "指南入選"
   miScopeNode: null, // null (all island) | nodeIdNum
   miZone: "",        // "" | "P01".."P30"
-  miPage: 0
+  miPage: 0,
+  simTime: "",       // "" = real SGT, or "YYYY-MM-DDTHH:MM"
+  liveInfo: {phase: "pre", day: -1, nodeId: null, isNext: false, deadline: null},
+  prepDone: new Set(),
+  prepCustom: [],
+  prepTab: "all",
+  rate: 24.5,
+  expenses: []
 };
 
 try {
@@ -1425,6 +1801,14 @@ try {
   if (Array.isArray(savedDone)) savedDone.forEach(s => state.doneStops.add(s));
   const savedPins = JSON.parse(localStorage.getItem("sg2027_atlas_pins") || "{}");
   if (savedPins && typeof savedPins === "object") state.pins = savedPins;
+  const savedPrep = JSON.parse(localStorage.getItem("sg2027_atlas_prep_done") || "[]");
+  if (Array.isArray(savedPrep)) savedPrep.forEach(s => state.prepDone.add(s));
+  const savedCustom = JSON.parse(localStorage.getItem("sg2027_atlas_prep_custom") || "[]");
+  if (Array.isArray(savedCustom)) state.prepCustom = savedCustom;
+  const savedRate = parseFloat(localStorage.getItem("sg2027_atlas_rate") || "");
+  if (Number.isFinite(savedRate) && savedRate > 0) state.rate = savedRate;
+  const savedExp = JSON.parse(localStorage.getItem("sg2027_atlas_expenses") || "[]");
+  if (Array.isArray(savedExp)) state.expenses = savedExp;
 } catch (_) {}
 
 let W = 1120, H = 680;
@@ -2030,13 +2414,21 @@ function drawGraph(positions) {
       ? (mob ? 16.5 : 14.5)
       : (state.day >= 0 || state.mode === "radar" ? (mob ? 14.2 : 12.2) : (mob ? 13 : 11.5));
 
+    const isLiveNow = state.liveInfo.nodeId != null && n.idNum === state.liveInfo.nodeId;
     let innerHtml = `<circle class="hit" r="${r + (mob ? 14 : 9)}"/>`;
+    if (isLiveNow) innerHtml += `<circle class="live-beacon" r="${r + 6}"/>`;
     if (chosen) innerHtml += `<circle class="pulse-ring" r="${r + 5}"/>`;
     if (em.ringColor && !em.dimmed) innerHtml += `<circle class="badge-ring" r="${r + 4.5}" stroke="${em.ringColor}"/>`;
     innerHtml += `<circle class="dot" r="${r}" fill="${fill}"/>`;
 
     if (inside !== "") {
       innerHtml += `<text x="0" y=".35em" text-anchor="middle" fill="#fff" font-weight="800" font-size="${n.kind === "hub" ? (mob ? 15.5 : 14) : (mob ? 15 : 13)}" style="pointer-events:none">${esc(inside)}</text>`;
+    }
+    if (isLiveNow) {
+      innerHtml += `<g transform="translate(0,${(-r - 11).toFixed(1)})" style="pointer-events:none">
+        <rect x="-18" y="-8" width="36" height="15" rx="7.5" fill="#10b981"/>
+        <text x="0" y="2.8" text-anchor="middle" font-size="8.5" font-weight="900" fill="#fff">${state.liveInfo.isNext ? "NEXT" : "NOW"}</text>
+      </g>`;
     }
     if (em.badge && !em.dimmed) {
       innerHtml += `<g transform="translate(${(r * 0.78).toFixed(1)},${(-r * 0.78).toFixed(1)})" style="pointer-events:none">
@@ -2328,9 +2720,11 @@ function renderPocketList() {
 
         const sides = SIDES.map((s, i) => ({...s, i})).filter(s => s.from === id);
         const miCount = new Set(miGroupsForNode(id).flatMap(g => g.links.map(l => l[1]))).size;
+        const isLiveNow = state.liveInfo.nodeId === id;
         const cardCls = [
           "pcard",
           done ? "done" : "",
+          isLiveNow ? "live-now" : "",
           isRainRisk ? "rain-risk" : "",
           isRainSafe ? "rain-safe" : "",
           isCrowdRisk ? "crowd-risk" : ""
@@ -2342,6 +2736,7 @@ function renderPocketList() {
               <button class="pcheck ${done ? "checked" : ""}" data-checkstop="${id}" aria-label="標記此站已完成">${done ? "✓" : (idx + 1)}</button>
               <div style="min-width:0;flex:1">
                 <div class="meta-row" style="margin-bottom:3px">
+                  ${isLiveNow ? `<span class="pill" style="background:#10b981;color:#fff">${state.liveInfo.isNext ? "● 即將前往" : "● 現在這站"}</span>` : ""}
                   ${r.ticket ? `<span class="pill pill-coral">🎫 已出票</span>` : ""}
                   ${r.optional ? `<span class="pill pill-amber">✨ 可略過</span>` : ""}
                   ${isRainRisk ? `<span class="pill pill-cobalt">🌧️ 露天雷雨避開</span>` : ""}
@@ -2815,6 +3210,376 @@ function openDriverCard(key = "hotel") {
 }
 
 /* =========================================================================
+   8B. LIVE TRIP CLOCK, PRE-TRIP CHECKLIST, OFFLINE WALLET & PWA SW
+   ========================================================================= */
+function parseSGT(isoLocal) {
+  return Date.parse(isoLocal + ":00+08:00");
+}
+
+function getTripNowMs() {
+  return state.simTime ? parseSGT(state.simTime) : Date.now();
+}
+
+function formatSGT(ms) {
+  const d = new Date(ms + 8 * 3600 * 1000);
+  const m = d.getUTCMonth() + 1;
+  const day = d.getUTCDate();
+  const hh = String(d.getUTCHours()).padStart(2, "0");
+  const mm = String(d.getUTCMinutes()).padStart(2, "0");
+  return {m, day, hh, mm, label: `SG ${m}/${day} ${hh}:${mm}`, shortTime: `${hh}:${mm}`};
+}
+
+function updateLiveClock(allowAutoOpen = false) {
+  const nowMs = getTripNowMs();
+  const sgt = formatSGT(nowMs);
+  const tripStart = parseSGT("2026-12-29T21:00");
+  const tripEnd = parseSGT("2027-01-03T19:00");
+  const prevNodeId = state.liveInfo.nodeId;
+
+  $("clockSGT").textContent = (state.simTime ? "🎬 " : "") + sgt.label;
+
+  const dlEl = $("clockDeadline");
+  const jumpBtn = $("clockJumpNow");
+
+  if (nowMs < tripStart) {
+    const diffMin = Math.max(1, Math.ceil((tripStart - nowMs) / 60000));
+    const days = Math.floor(diffMin / 1440);
+    const hrs = Math.floor((diffMin % 1440) / 60);
+    state.liveInfo = {phase: "pre", day: -1, nodeId: null, isNext: false, deadline: null};
+    $("clockPillText").textContent = days >= 1 ? `剩${days}天` : `剩${hrs}時`;
+    $("clockStatus").textContent = `距離 12/29 出發還有 ${days} 天 ${hrs} 小時 · 可選右側「預演」試用現場即時導航`;
+    dlEl.style.display = "none";
+    jumpBtn.style.display = "none";
+  } else if (nowMs > tripEnd) {
+    state.liveInfo = {phase: "post", day: -1, nodeId: null, isNext: false, deadline: null};
+    $("clockPillText").textContent = sgt.shortTime;
+    $("clockStatus").textContent = "旅途圓滿完成！切換右側「預演」可隨時重溫各時段動線";
+    dlEl.style.display = "none";
+    jumpBtn.style.display = "none";
+  } else {
+    const day3Var = state.variants[3] || "a";
+    const activeSlots = TRIP_SLOTS.filter(s => !s.v || s.v === day3Var);
+    let slot = activeSlots.find(s => nowMs >= parseSGT(s.start) && nowMs < parseSGT(s.end));
+    let isNext = false;
+    if (!slot) {
+      slot = activeSlots.find(s => parseSGT(s.start) > nowMs) || activeSlots[activeSlots.length - 1];
+      isNext = true;
+    }
+
+    const node = slot ? NODES[slot.id] : null;
+    // Find nearest upcoming hard deadline within 8 hours
+    let upcomingDl = null;
+    for (const dl of TRIP_DEADLINES) {
+      const dm = Math.round((parseSGT(dl.at) - nowMs) / 60000);
+      if (dm > 0 && dm <= 480) {
+        upcomingDl = {label: dl.label, mins: dm};
+        break;
+      }
+    }
+
+    state.liveInfo = {
+      phase: "live",
+      day: slot ? slot.di : -1,
+      nodeId: slot ? slot.id : null,
+      isNext,
+      deadline: upcomingDl
+    };
+
+    $("clockPillText").textContent = state.simTime ? `預演 ${sgt.shortTime}` : sgt.shortTime;
+    $("clockStatus").textContent = node
+      ? `${isNext ? "下一站" : "現在這站"}：${DAYS[slot.di].date} ${node.title}`
+      : "旅途中 · 自由彈性時段";
+
+    if (upcomingDl) {
+      const h = Math.floor(upcomingDl.mins / 60);
+      const m = upcomingDl.mins % 60;
+      const txt = h > 0 ? `${h} 時 ${m} 分` : `${m} 分`;
+      dlEl.textContent = `⏰ ${upcomingDl.label} 剩 ${txt}`;
+      dlEl.style.display = "inline-flex";
+    } else {
+      dlEl.style.display = "none";
+    }
+    jumpBtn.style.display = node ? "inline-flex" : "none";
+    if (allowAutoOpen && !state.simTime) {
+      $("liveClockBar").classList.add("open");
+    }
+  }
+
+  if (prevNodeId !== state.liveInfo.nodeId) {
+    drawGraph(animPositions);
+    if (state.mode === "list") renderPocketList();
+  }
+}
+
+function jumpToLiveStop() {
+  const {nodeId, day} = state.liveInfo;
+  if (nodeId == null) return;
+  if (state.mode === "list") {
+    state.day = day;
+    state.sel = "n" + nodeId;
+    refresh(true, false);
+    setTimeout(() => document.getElementById("pcard_" + nodeId)?.scrollIntoView({behavior: "smooth", block: "center"}), 60);
+  } else {
+    jumpToNode(nodeId);
+  }
+}
+
+// --- Pre-Trip Tickets & Packing V2 Checklist ---
+function allPrepItems() {
+  return [...PREP_ITEMS, ...state.prepCustom];
+}
+
+function savePrepState() {
+  try {
+    localStorage.setItem("sg2027_atlas_prep_done", JSON.stringify([...state.prepDone]));
+    localStorage.setItem("sg2027_atlas_prep_custom", JSON.stringify(state.prepCustom));
+  } catch (_) {}
+}
+
+function updatePrepCounts() {
+  const items = allPrepItems();
+  const done = items.filter(it => state.prepDone.has(it.id)).length;
+  const txt = `${done}/${items.length}`;
+  if ($("prepCount")) $("prepCount").textContent = txt;
+  if ($("mobPrepCount")) $("mobPrepCount").textContent = txt;
+}
+
+function renderPrepModal() {
+  const items = allPrepItems();
+  const total = items.length;
+  const doneTotal = items.filter(it => state.prepDone.has(it.id)).length;
+  const pct = total ? Math.round((doneTotal / total) * 100) : 0;
+
+  const tabs = [
+    {k: "all", label: `全部 (${total})`},
+    {k: "tickets", label: `🎫 票券與行前 (${items.filter(i => i.group === "tickets").length})`},
+    {k: "packing", label: `🧳 行李裝備 (${items.filter(i => i.group === "packing" || i.group === "custom").length})`},
+    {k: "todo", label: `待完成 (${total - doneTotal})`}
+  ];
+  $("prepTabs").innerHTML = tabs.map(t =>
+    `<button class="var-btn" data-preptab="${t.k}" aria-pressed="${state.prepTab === t.k}">${esc(t.label)}</button>`
+  ).join("");
+
+  $("prepSummary").innerHTML = `
+    <div>
+      <strong>已完成 ${doneTotal} / ${total} 項（${pct}%）</strong>
+      <div style="font-size:11.5px;color:var(--sg-muted)">${pct === 100 ? "🎉 全部打包與票券核對完畢，隨時可出發！" : "勾選即自動保存於本機，飛航離線也可隨時核對"}</div>
+    </div>
+    <div class="progress-track" style="width:120px;flex-shrink:0"><div class="progress-fill" style="width:${pct}%"></div></div>
+  `;
+
+  const visible = items.filter(it => {
+    if (state.prepTab === "tickets") return it.group === "tickets";
+    if (state.prepTab === "packing") return it.group === "packing" || it.group === "custom";
+    if (state.prepTab === "todo") return !state.prepDone.has(it.id);
+    return true;
+  });
+
+  if (!visible.length) {
+    $("prepBody").innerHTML = `<div style="padding:26px;text-align:center;color:var(--sg-teal);font-weight:700">✓ 此分類項目已全部完成！</div>`;
+    updatePrepCounts();
+    return;
+  }
+
+  const byCat = new Map();
+  visible.forEach(it => {
+    if (!byCat.has(it.cat)) byCat.set(it.cat, []);
+    byCat.get(it.cat).push(it);
+  });
+
+  $("prepBody").innerHTML = [...byCat.entries()].map(([cat, list]) => {
+    const cDone = list.filter(i => state.prepDone.has(i.id)).length;
+    return `
+      <div class="prep-cat"><span>${esc(cat)}</span><span>${cDone}/${list.length}</span></div>
+      <div class="prep-list">
+        ${list.map(it => {
+          const isDone = state.prepDone.has(it.id);
+          return `
+            <div class="prep-item ${isDone ? "done" : ""}">
+              <button class="prep-chk" data-prepchk="${esc(it.id)}" aria-label="切換完成狀態">${isDone ? "✓" : ""}</button>
+              <div style="flex:1;min-width:0;cursor:pointer" data-prepchk-wrap="${esc(it.id)}">
+                <div class="prep-name">${esc(it.title)}</div>
+                ${it.note ? `<div class="prep-note">${esc(it.note)}</div>` : ""}
+              </div>
+              ${(it.custom || it.group === "custom") ? `<button class="exp-del" data-prepdel="${esc(it.id)}" aria-label="刪除自訂項目">刪</button>` : ""}
+            </div>
+          `;
+        }).join("")}
+      </div>
+    `;
+  }).join("");
+
+  updatePrepCounts();
+}
+
+function addCustomPrepItem() {
+  const inp = $("prepNewInput");
+  const title = inp.value.trim();
+  if (!title) return;
+  const isTicketTab = state.prepTab === "tickets";
+  state.prepCustom.push({
+    id: "c_" + Date.now(),
+    custom: true,
+    group: isTicketTab ? "tickets" : "packing",
+    cat: isTicketTab ? "🎫 自訂票券與行前" : "✨ 我的自訂裝備",
+    title,
+    note: "手動新增"
+  });
+  inp.value = "";
+  savePrepState();
+  renderPrepModal();
+}
+
+// --- Offline SGD <-> TWD Converter & Expense Tracker ---
+function saveWalletState() {
+  try {
+    localStorage.setItem("sg2027_atlas_rate", String(state.rate));
+    localStorage.setItem("sg2027_atlas_expenses", JSON.stringify(state.expenses));
+  } catch (_) {}
+}
+
+function syncConverter(source = "sgd") {
+  const rate = state.rate > 0 ? state.rate : 24.5;
+  if ($("rateInput").value !== String(rate) && document.activeElement !== $("rateInput")) {
+    $("rateInput").value = rate;
+  }
+  if (source === "sgd") {
+    const s = parseFloat($("convSGD").value);
+    $("convTWD").value = Number.isFinite(s) ? Math.round(s * rate) : "";
+  } else {
+    const t = parseFloat($("convTWD").value);
+    $("convSGD").value = Number.isFinite(t) ? (t / rate).toFixed(2).replace(/\.00$/, "") : "";
+  }
+}
+
+function renderWalletModal() {
+  const rate = state.rate > 0 ? state.rate : 24.5;
+  let totalTwd = 0;
+  let totalSgd = 0;
+
+  state.expenses.forEach(ex => {
+    const twd = ex.cur === "SGD" ? ex.amt * rate : ex.amt;
+    const sgd = ex.cur === "SGD" ? ex.amt : ex.amt / rate;
+    totalTwd += twd;
+    totalSgd += sgd;
+  });
+
+  const twdRound = Math.round(totalTwd);
+  const perPerson = Math.round(totalTwd / 2);
+  const remain = BUDGET_BASELINE_TWD - twdRound;
+  const pct = Math.round((twdRound / BUDGET_BASELINE_TWD) * 100);
+
+  $("budgetStats").innerHTML = `
+    <div class="stat-box">
+      <small>現場累計花費（兩人）</small>
+      <strong>NT$${twdRound.toLocaleString()}</strong>
+      <div style="font-size:11px;color:var(--sg-muted)">≈ S$${totalSgd.toFixed(1)}</div>
+    </div>
+    <div class="stat-box">
+      <small>每人均分（÷ 2）</small>
+      <strong style="color:var(--sg-teal)">NT$${perPerson.toLocaleString()}</strong>
+      <div style="font-size:11px;color:var(--sg-muted)">≈ S$${(totalSgd / 2).toFixed(1)} / 人</div>
+    </div>
+    <div class="stat-box">
+      <small>現場預算餘額</small>
+      <strong style="color:${remain < 0 ? "var(--sg-coral)" : "var(--sg-ink)"}">${remain < 0 ? "超支 " : ""}NT$${Math.abs(remain).toLocaleString()}</strong>
+      <div style="font-size:11px;color:var(--sg-muted)">基準 NT$${BUDGET_BASELINE_TWD.toLocaleString()}</div>
+    </div>
+  `;
+
+  $("budgetPct").textContent = `${pct}%`;
+  const fill = $("budgetFill");
+  fill.style.width = Math.min(100, pct) + "%";
+  fill.style.background = pct > 100 ? "var(--sg-coral)" : "var(--sg-teal)";
+  $("expCount").textContent = String(state.expenses.length);
+
+  if (!state.expenses.length) {
+    $("expList").innerHTML = `<div style="padding:18px;text-align:center;color:var(--sg-muted);font-size:12.5px">尚未記帳。上方算完新幣可按「＋ 帶入下方記帳」，或直接輸入第一筆！</div>`;
+    return;
+  }
+
+  $("expList").innerHTML = state.expenses.map(ex => {
+    const twd = Math.round(ex.cur === "SGD" ? ex.amt * rate : ex.amt);
+    const orig = ex.cur === "SGD" ? `S$${ex.amt}` : `NT$${ex.amt}`;
+    return `
+      <div class="exp-row">
+        <div style="min-width:0;flex:1">
+          <div style="font-weight:700;color:var(--sg-ink)">${esc(ex.cat)} ${esc(ex.title)}</div>
+          <div style="font-size:11px;color:var(--sg-muted)">${esc(ex.ts)} · 原幣 ${esc(orig)}</div>
+        </div>
+        <div style="text-align:right;flex-shrink:0">
+          <strong style="font-variant-numeric:tabular-nums">NT$${twd.toLocaleString()}</strong>
+        </div>
+        <button class="exp-del" data-delexp="${esc(ex.id)}" aria-label="刪除此筆">刪</button>
+      </div>
+    `;
+  }).join("");
+}
+
+function addExpense() {
+  const title = $("expTitle").value.trim() || "現場消費";
+  const amt = parseFloat($("expAmt").value);
+  const cur = $("expCur").value;
+  const cat = $("expCat").value;
+  if (!Number.isFinite(amt) || amt <= 0) {
+    $("expAmt").focus();
+    return;
+  }
+  const sgt = formatSGT(getTripNowMs());
+  state.expenses.unshift({
+    id: "e_" + Date.now(),
+    title,
+    amt: Math.round(amt * 100) / 100,
+    cur,
+    cat,
+    ts: `${sgt.m}/${sgt.day} ${sgt.shortTime}`
+  });
+  $("expTitle").value = "";
+  $("expAmt").value = "";
+  saveWalletState();
+  renderWalletModal();
+}
+
+function exportExpensesCsv() {
+  const rate = state.rate > 0 ? state.rate : 24.5;
+  const rows = [["時間(SG)", "分類", "項目", "原幣金額", "幣別", "折合台幣(TWD)", "參考匯率"]];
+  state.expenses.forEach(ex => {
+    const twd = Math.round(ex.cur === "SGD" ? ex.amt * rate : ex.amt);
+    rows.push([ex.ts, ex.cat, ex.title, ex.amt, ex.cur, twd, rate]);
+  });
+  const csv = "\uFEFF" + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+  const blob = new Blob([csv], {type: "text/csv;charset=utf-8;"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "singapore-2027-expenses.csv";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+// --- Real Offline PWA Service Worker Registration ---
+function initPWA() {
+  const badge = $("pwaToolboxBadge");
+  const footer = $("pwaFooterStatus");
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+    navigator.serviceWorker.register("./sw.js").then(reg => {
+      const markReady = () => {
+        if (badge) badge.textContent = "✅ 離線 PWA 快取已就緒（飛航可用）";
+        if (footer) footer.textContent = "PWA 離線快取已啟用 · 含 2026 米其林 307 家 · 無個資／訂位碼";
+      };
+      if (reg.active) markReady();
+      navigator.serviceWorker.ready.then(markReady);
+    }).catch(() => {
+      if (badge) badge.textContent = "📦 單檔離線模式（零外部依賴）";
+    });
+  } else {
+    if (badge) badge.textContent = "📦 單檔離線模式（零外部依賴）";
+  }
+}
+
+/* =========================================================================
    9. BOTTOM SHEET CONTROLLER, MASTER UPDATE, SEARCH, DRAG & INTERACTIONS
    ========================================================================= */
 function setSheet(nextState) {
@@ -2869,9 +3634,9 @@ function setSheet(nextState) {
 function toggleTheme() {
   state.theme = state.theme === "atlas" ? "night" : "atlas";
   document.body.dataset.theme = state.theme;
-  $("themeToggle").textContent = state.theme === "atlas" ? "🌙 夜色" : "☀️ 白晝";
+  $("themeToggle").textContent = state.theme === "atlas" ? "🌙" : "☀️";
   const meta = $("metaThemeColor");
-  if (meta) meta.setAttribute("content", state.theme === "atlas" ? "#f4f0e6" : "#0a1319");
+  if (meta) meta.setAttribute("content", state.theme === "atlas" ? "#0e7469" : "#0a1319");
   renderChrome();
   drawGraph(animPositions);
 }
@@ -3124,12 +3889,84 @@ svg.addEventListener("click", e => {
 
 // Delegated Click Handlers
 document.addEventListener("click", e => {
+  const prepWrap = e.target.closest("[data-prepchk-wrap]");
+  if (prepWrap && !e.target.closest("button")) {
+    const pid = prepWrap.dataset.prepchkWrap;
+    if (state.prepDone.has(pid)) state.prepDone.delete(pid);
+    else state.prepDone.add(pid);
+    savePrepState();
+    renderPrepModal();
+    return;
+  }
+
   const b = e.target.closest("button");
   if (!b) {
     if (e.target.classList.contains("modal-backdrop")) e.target.classList.remove("open");
     return;
   }
   const d = b.dataset;
+
+  // Live Trip Clock Bar Controls
+  if (b.id === "clockToggle") {
+    closeMobileOverlays();
+    $("liveClockBar").classList.toggle("open");
+    updateLiveClock(false);
+    return;
+  }
+  if (b.id === "clockCloseBtn") { $("liveClockBar").classList.remove("open"); return; }
+  if (b.id === "clockJumpNow") { jumpToLiveStop(); return; }
+
+  // Pre-Trip & Packing V2 Modal
+  if (b.id === "openPrep") { renderPrepModal(); $("prepModal").classList.add("open"); return; }
+  if (d.preptab) { state.prepTab = d.preptab; renderPrepModal(); return; }
+  if (d.prepchk) {
+    if (state.prepDone.has(d.prepchk)) state.prepDone.delete(d.prepchk);
+    else state.prepDone.add(d.prepchk);
+    savePrepState();
+    renderPrepModal();
+    return;
+  }
+  if (d.prepdel) {
+    state.prepCustom = state.prepCustom.filter(x => x.id !== d.prepdel);
+    state.prepDone.delete(d.prepdel);
+    savePrepState();
+    renderPrepModal();
+    return;
+  }
+  if (b.id === "prepAddBtn") { addCustomPrepItem(); return; }
+
+  // Offline Currency Converter & Expense Tracker Modal
+  if (b.id === "openWallet") { syncConverter("sgd"); renderWalletModal(); $("walletModal").classList.add("open"); return; }
+  if (d.qsgd) {
+    $("convSGD").value = d.qsgd;
+    syncConverter("sgd");
+    return;
+  }
+  if (b.id === "sendConvToExp") {
+    const sVal = parseFloat($("convSGD").value);
+    if (Number.isFinite(sVal) && sVal > 0) {
+      $("expAmt").value = sVal;
+      $("expCur").value = "SGD";
+    }
+    $("expTitle").focus();
+    return;
+  }
+  if (b.id === "expAddBtn") { addExpense(); return; }
+  if (d.delexp) {
+    state.expenses = state.expenses.filter(x => x.id !== d.delexp);
+    saveWalletState();
+    renderWalletModal();
+    return;
+  }
+  if (b.id === "expExportBtn") { exportExpensesCsv(); return; }
+  if (b.id === "expClearBtn") {
+    if (state.expenses.length && confirm("確定清空全部旅費記帳紀錄？")) {
+      state.expenses = [];
+      saveWalletState();
+      renderWalletModal();
+    }
+    return;
+  }
 
   // Mobile Header & Sheet Controls
   if (b.id === "mobSearchToggle") {
@@ -3157,7 +3994,9 @@ document.addEventListener("click", e => {
   // Toolbox tiles
   if (d.tool) {
     $("toolsModal").classList.remove("open");
-    if (d.tool === "michelin") openMichelinModal(null);
+    if (d.tool === "prep") { renderPrepModal(); $("prepModal").classList.add("open"); }
+    else if (d.tool === "wallet") { syncConverter("sgd"); renderWalletModal(); $("walletModal").classList.add("open"); }
+    else if (d.tool === "michelin") openMichelinModal(null);
     else if (d.tool === "driver") openDriverCard("hotel");
     else if (d.tool === "passport") { renderPassport(); $("passportModal").classList.add("open"); }
     else if (d.tool === "theme") toggleTheme();
@@ -3194,7 +4033,7 @@ document.addEventListener("click", e => {
     refresh(false, true);
   }
   if (b.id === "clearLens") { state.lens = "normal"; refresh(false, false); }
-  if (d.var) { state.variants[state.day] = d.var; state.sel = null; refresh(true, true); }
+  if (d.var) { state.variants[state.day] = d.var; state.sel = null; refresh(true, true); updateLiveClock(false); }
   if (d.transit) { state.transit = state.transit === d.transit ? null : d.transit; renderChrome(); drawGraph(animPositions); }
   if (d.rroute) { state.radarRoute = d.rroute; state.sel = null; renderChrome(); drawGraph(animPositions); renderInspector(); }
 
@@ -3316,6 +4155,32 @@ document.addEventListener("click", e => {
   }
 });
 
+// Live Clock Simulator, Checklist Add & Offline Wallet Inputs
+$("clockSimSelect").addEventListener("change", e => {
+  state.simTime = e.target.value;
+  updateLiveClock(false);
+});
+$("prepNewInput").addEventListener("keydown", e => {
+  if (e.key === "Enter") { e.preventDefault(); addCustomPrepItem(); }
+});
+$("rateInput").addEventListener("input", e => {
+  const v = parseFloat(e.target.value);
+  if (Number.isFinite(v) && v > 0) {
+    state.rate = v;
+    saveWalletState();
+    syncConverter("sgd");
+    renderWalletModal();
+  }
+});
+$("convSGD").addEventListener("input", () => syncConverter("sgd"));
+$("convTWD").addEventListener("input", () => syncConverter("twd"));
+$("expTitle").addEventListener("keydown", e => {
+  if (e.key === "Enter") { e.preventDefault(); addExpense(); }
+});
+$("expAmt").addEventListener("keydown", e => {
+  if (e.key === "Enter") { e.preventDefault(); addExpense(); }
+});
+
 // Keyboard shortcuts
 document.addEventListener("keydown", e => {
   if (e.key === "Escape") {
@@ -3323,10 +4188,12 @@ document.addEventListener("keydown", e => {
     $("driverModal").classList.remove("open");
     $("michelinModal").classList.remove("open");
     $("toolsModal").classList.remove("open");
+    $("prepModal").classList.remove("open");
+    $("walletModal").classList.remove("open");
     closeMobileOverlays();
     return;
   }
-  if (document.activeElement?.tagName === "INPUT" || state.day < 0 || state.mode === "radar" || state.mode === "list") return;
+  if (["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName) || state.day < 0 || state.mode === "radar" || state.mode === "list") return;
   if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
     const ids = currentVariant(state.day).ids;
     const curIdx = state.sel?.startsWith("n") ? ids.indexOf(+state.sel.slice(1)) : -1;
@@ -3350,8 +4217,13 @@ window.addEventListener("resize", () => {
   }
 });
 
-// Initial render
+// Initial render & feature boot
 refresh(true, false);
+updatePrepCounts();
+syncConverter("sgd");
+updateLiveClock(true);
+setInterval(() => updateLiveClock(false), 30000);
+initPWA();
 </script>
 </body>
 </html>

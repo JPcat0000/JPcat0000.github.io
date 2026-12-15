@@ -1,0 +1,26 @@
+{
+  "name": "獅城跨年・活體知識圖譜｜Singapore 2026–2027",
+  "short_name": "獅城跨年圖譜",
+  "description": "新加坡 2026–2027 跨年 5 天 4 夜離線互動知識圖譜：星群網絡、地景、飯店 1km 夜遊、米其林 307 家、即時行程時鐘、打包清單與離線匯率記帳。",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f4f0e6",
+  "theme_color": "#0e7469",
+  "lang": "zh-Hant",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
