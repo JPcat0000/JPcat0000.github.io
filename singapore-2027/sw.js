@@ -1,4 +1,4 @@
-const CACHE_NAME = "sg2027-atlas-v3";
+const CACHE_NAME = "sg2027-atlas-v4";
 const TILE_CACHE = "sg2027-tiles-v2";
 const PRECACHE_URLS = [
   "./",
