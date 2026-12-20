@@ -1,16 +1,12 @@
-const CACHE_NAME = "sg2027-atlas-v4";
-const TILE_CACHE = "sg2027-tiles-v2";
+const CACHE_NAME = "sg2027-te-v37";
+const TILE_CACHE = "sg2027-tiles-v1";
 const PRECACHE_URLS = [
   "./",
   "./index.html",
-  "./atlas.html",
   "./manifest.webmanifest",
   "./icon-192.png",
   "./icon-512.png"
 ];
-
-const EXTERNAL_ASSET_HOSTS = new Set(["unpkg.com"]);
-const TILE_HOSTS = new Set(["www.onemap.gov.sg", "server.arcgisonline.com"]);
 
 self.addEventListener("install", event => {
   event.waitUntil(
@@ -35,53 +31,54 @@ self.addEventListener("fetch", event => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
 
-  // 1. Map tiles (OneMap & Esri): Cache-First for instant offline/NYE performance
-  if (TILE_HOSTS.has(url.hostname)) {
+  // 1. Offline street map tiles (OneMap / Esri): cache-first for instant airplane-mode maps
+  if (url.hostname === "www.onemap.gov.sg" || url.hostname === "server.arcgisonline.com") {
     event.respondWith(
       caches.open(TILE_CACHE).then(cache =>
-        cache.match(req).then(hit => {
+        cache.match(req, {ignoreVary: true}).then(hit => {
           if (hit) return hit;
           return fetch(req).then(resp => {
-            if (resp && (resp.ok || resp.type === "opaque")) {
+            if (resp && (resp.status === 200 || resp.type === "opaque")) {
               cache.put(req, resp.clone());
             }
             return resp;
-          }).catch(() => hit);
+          });
         })
       )
     );
     return;
   }
 
-  // 2. Leaflet CDN assets: Cache-First with network populate
-  if (EXTERNAL_ASSET_HOSTS.has(url.hostname)) {
+  // 2. Leaflet CDN assets: cache-first after first load so map engine works offline
+  if (url.hostname === "unpkg.com") {
     event.respondWith(
       caches.open(CACHE_NAME).then(cache =>
         cache.match(req).then(hit => {
           if (hit) return hit;
           return fetch(req).then(resp => {
-            if (resp && (resp.ok || resp.type === "opaque")) {
+            if (resp && (resp.status === 200 || resp.type === "opaque")) {
               cache.put(req, resp.clone());
             }
             return resp;
-          }).catch(() => hit);
+          });
         })
       )
     );
     return;
   }
 
-  // 3. Same-origin app shell: Network-First for freshness, instant cache fallback offline
-  if (url.origin !== self.location.origin) return;
-  event.respondWith(
-    fetch(req)
-      .then(resp => {
-        if (resp && resp.status === 200) {
-          const copy = resp.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(req, copy));
-        }
-        return resp;
-      })
-      .catch(() => caches.match(req).then(hit => hit || caches.match("./index.html")))
-  );
+  // 3. Same-origin app shell: network-first with instant cache fallback
+  if (url.origin === self.location.origin) {
+    event.respondWith(
+      fetch(req)
+        .then(resp => {
+          if (resp && resp.status === 200) {
+            const copy = resp.clone();
+            caches.open(CACHE_NAME).then(cache => cache.put(req, copy));
+          }
+          return resp;
+        })
+        .catch(() => caches.match(req).then(hit => hit || caches.match("./index.html")))
+    );
+  }
 });
