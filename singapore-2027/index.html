@@ -840,7 +840,7 @@ function kgDraw(){
   }).join('');
   const nodeSvg=kgModel.nodes.map(n=>{
     const isSel=n.id===kgSel;
-    const isLive=typeof liveStop!=='undefined'&&liveStop&&n.nid===liveStop.idx;
+    const isLive=typeof liveTarget!=='undefined'&&liveTarget&&n.id===('n'+liveTarget.id);
     const inside=n.kind==='hub'?n.label:(Number.isInteger(n.seq)?n.seq:'');
     const showTxt=n.kind==='hub'||kgDay>=0||isSel||isLive||(n.kind==='route'&&kgZoom>=1.15);
     const lbl=n.kind==='hub'?n.sub:n.label;
