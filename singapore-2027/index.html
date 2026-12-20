@@ -316,10 +316,11 @@ let teShowRain=false,teShowMi=false,teShowHaz=true,teMapKind='day';
 
 function teMakeBaseLayers(){
   const omAttr='<a href="https://www.onemap.gov.sg/" target="_blank" rel="noopener">OneMap</a> &copy; SLA';
+  const off=!navigator.onLine,omOpt={attribution:omAttr,minZoom:11,maxZoom:19,minNativeZoom:off?13:11,maxNativeZoom:off?15:19};
   return {
-    def:L.tileLayer('https://www.onemap.gov.sg/maps/tiles/Default/{z}/{x}/{y}.png',{attribution:omAttr,minZoom:11,maxZoom:19}),
-    night:L.tileLayer('https://www.onemap.gov.sg/maps/tiles/Night/{z}/{x}/{y}.png',{attribution:omAttr,minZoom:11,maxZoom:19}),
-    grey:L.tileLayer('https://www.onemap.gov.sg/maps/tiles/Grey/{z}/{x}/{y}.png',{attribution:omAttr,minZoom:11,maxZoom:19}),
+    def:L.tileLayer('https://www.onemap.gov.sg/maps/tiles/Default/{z}/{x}/{y}.png',omOpt),
+    night:L.tileLayer('https://www.onemap.gov.sg/maps/tiles/Night/{z}/{x}/{y}.png',omOpt),
+    grey:L.tileLayer('https://www.onemap.gov.sg/maps/tiles/Grey/{z}/{x}/{y}.png',omOpt),
     esri:L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{attribution:'Tiles &copy; Esri',maxZoom:19})
   };
 }
