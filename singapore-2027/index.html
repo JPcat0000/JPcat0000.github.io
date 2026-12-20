@@ -150,6 +150,7 @@ body[data-theme="night"] .tabs button.on{background:#0e7469;color:#fff;border-co
 body[data-theme="night"] .pill{background:#18303c;color:#7dd3fc;border-color:#2c4757}
 
 
+.kg-beacon{fill:none;stroke:#10b981;stroke-width:3;transform-box:fill-box;transform-origin:center;animation:kgBeacon 1.8s ease-out infinite}@keyframes kgBeacon{0%{transform:scale(1);opacity:.95}100%{transform:scale(1.85);opacity:0}}
 /* Reality Lens Bar & Point States */
 .lens-bar{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px;margin:8px 0 6px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .lens-bar::-webkit-scrollbar{display:none}
@@ -664,7 +665,7 @@ const LIVE_SLOTS=[
   [5,38,'2027-01-03T09:20','2027-01-03T12:20','T1 報到、退稅、登機 TR872']
 ];
 let clkSimVal='',liveTarget=null;
-function setClockSim(v){clkSimVal=v;updateTripClock();}
+function setClockSim(v){clkSimVal=v;updateTripClock();if($('kgWorld'))kgDraw();}
 function toggleClockStrip(){$('clockStrip').classList.toggle('hide');}
 function jumpLiveStop(){
   if(!liveTarget)return;
@@ -839,12 +840,15 @@ function kgDraw(){
   }).join('');
   const nodeSvg=kgModel.nodes.map(n=>{
     const isSel=n.id===kgSel;
+    const isLive=typeof liveStop!=='undefined'&&liveStop&&n.nid===liveStop.idx;
     const inside=n.kind==='hub'?n.label:(Number.isInteger(n.seq)?n.seq:'');
-    const showTxt=n.kind==='hub'||kgDay>=0||isSel||(n.kind==='route'&&kgZoom>=1.15);
+    const showTxt=n.kind==='hub'||kgDay>=0||isSel||isLive||(n.kind==='route'&&kgZoom>=1.15);
     const lbl=n.kind==='hub'?n.sub:n.label;
     return `<g class="kg-node${isSel?' sel':''}" data-kgn="${n.id}" transform="translate(${n.x.toFixed(1)} ${n.y.toFixed(1)})">`
+      +(isLive?`<circle class="kg-beacon" r="${n.r+6}"/>`:'')
       +(isSel?`<circle r="${n.r+5}" fill="none" stroke="#087c76" stroke-width="2.5" opacity=".7"/>`:'')
       +`<circle class="kg-dot" r="${n.r}" fill="${n.fill||KG_COLORS[n.kind]}"/>`
+      +(isLive?`<g transform="translate(0,${(-n.r-11).toFixed(1)})"><rect x="-17" y="-7.5" width="34" height="14" rx="7" fill="#10b981"/><text x="0" y="2.5" text-anchor="middle" font-size="8.5" font-weight="900" fill="#fff">NOW</text></g>`:'')
       +(inside!==''?`<text x="0" y=".36em" text-anchor="middle" fill="#fff" font-weight="800" font-size="${n.kind==='hub'?15:13}" style="pointer-events:none">${inside}</text>`:'')
       +(showTxt&&lbl?`<text x="0" y="${n.r+14}" text-anchor="middle" fill="#17313d" stroke="#fff" stroke-width="4" paint-order="stroke" font-weight="700" font-size="${kgDay<0?11:12}" style="pointer-events:none">${esc(lbl)}</text>`:'')
       +`</g>`;
@@ -1095,7 +1099,9 @@ function lat2tile(lat, z) {
   const rad = lat * Math.PI / 180;
   return Math.floor((1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2 * Math.pow(2, z));
 }
+const _tileUrlMemo = new Map();
 function buildSgTileUrls(style = 'Default') {
+  if (_tileUrlMemo.has(style)) return _tileUrlMemo.get(style);
   const base = `https://www.onemap.gov.sg/maps/tiles/${style}/{z}/{x}/{y}.png`;
   const boxes = [
     // Whole Singapore itinerary overview (Changi -> Sentosa -> Mandai) at z13
@@ -1122,7 +1128,7 @@ function buildSgTileUrls(style = 'Default') {
       }
     }
   });
-  return [...urls];
+  const out = [...urls]; _tileUrlMemo.set(style, out); return out;
 }
 async function countCachedTiles() {
   if (!('caches' in window)) return 0;
