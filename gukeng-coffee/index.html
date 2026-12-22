@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>古坑咖啡物語｜115-1 互動媒體整合期末專題</title>
+  <link rel="stylesheet" href="css/theme.css">
+  <style>
+    .hero {
+      padding: clamp(40px, 6vw, 76px) 0;
+      background: radial-gradient(circle at 85% 20%, rgba(200, 125, 50, 0.14), transparent 55%),
+                  radial-gradient(circle at 10% 80%, rgba(62, 107, 72, 0.10), transparent 50%);
+    }
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: clamp(28px, 5vw, 56px);
+      align-items: center;
+    }
+    .hero-poster-wrap {
+      position: relative;
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-lg);
+      border: 4px solid #fff;
+      background: #fff;
+    }
+    .hero-poster-wrap img {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    .hero-cta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 28px;
+    }
+    .hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 24px;
+    }
+    .stage-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .stage-num {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--caramel);
+      letter-spacing: 0.08em;
+    }
+    .stage-io {
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border);
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+    .portal-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .portal-icon {
+      width: 44px; height: 44px;
+      border-radius: 12px;
+      background: var(--bg-alt);
+      display: grid;
+      place-items: center;
+      font-size: 1.35rem;
+    }
+    .tech-spec-box {
+      background: #161B22;
+      color: #C9D1D9;
+      border: 1px solid #30363D;
+      border-radius: var(--radius-md);
+      padding: 20px 24px;
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+      margin-top: 28px;
+    }
+    .tech-spec-box strong { color: #7EE787; }
+    @media (max-width: 860px) {
+      .hero-grid { grid-template-columns: 1fr; }
+      .hero-poster-wrap { max-width: 420px; margin: 0 auto; }
+    }
+  </style>
+</head>
+<body>
+
+  <section class="hero">
+    <div class="container hero-grid">
+      <div>
+        <div class="eyebrow">115-1 互動媒體整合 · 國立雲林科技大學</div>
+        <h1>古坑咖啡物語<br><span style="font-size:0.6em;color:var(--coffee);font-weight:700;">從一顆咖啡紅果，到一張專屬合影</span></h1>
+        <p class="lead" style="margin-top:16px;">
+          以雲林古坑咖啡文化為核心，結合 <strong>實體道具感測（Arduino / MPU6050 / 微動開關）</strong> 與 <strong>體感手勢辨識（MediaPipe）</strong>，讓觀眾化身咖啡學徒，親手經歷採摘、烘焙、研磨、手沖、創意拉花與真人合影六大關卡。
+        </p>
+        <div class="hero-cta">
+          <a href="play.html" class="btn btn-primary">開始 3D 互動試玩 →</a>
+          <a href="studio.html" class="btn btn-accent">拉花與合影實驗室</a>
+          <a href="architecture.html" class="btn btn-outline">系統架構與教學</a>
+        </div>
+        <div class="hero-meta">
+          <span class="pill">Three.js / WebGL 3D 器具</span>
+          <span class="pill">手機陀螺儀手沖模擬</span>
+          <span class="pill">Web Serial API 硬體直連</span>
+          <span class="pill">A1 印刷定稿比對</span>
+        </div>
+
+        <div class="tech-spec-box tech-only">
+          <div><strong>[REVIEWER QUICK CHECK]</strong></div>
+          <div style="margin-top:6px;">
+            • 展場主架構：Unity (C#) + MediaPipe Hands + Arduino (MPU6050 + 微動開關)<br>
+            • 網頁擴展版：Three.js + Web Audio + Canvas 合成 + Web Serial 數位孿生模擬<br>
+            • 交付狀態：主視覺 A1 300 dpi 已修正錯字與名單 ｜ 六關網頁原型可即時操作
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-poster-wrap">
+        <img src="assets/poster_main_v2.webp" alt="古坑咖啡物語 修正版 A1 主視覺海報">
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-alt">
+    <div class="container">
+      <div class="eyebrow">01 / SIX-STAGE JOURNEY</div>
+      <h2>一杯咖啡，六個互動關卡</h2>
+      <p class="lead" style="margin-bottom:32px;">點擊任一關卡，直接跳轉至對應的網頁互動體驗。</p>
+
+      <div class="grid-3">
+        <a href="play.html#stage-1" class="card card-hover stage-card">
+          <span class="stage-num">STAGE 01 · 採摘</span>
+          <h3>咖啡果實採摘</h3>
+          <p style="font-size:0.9rem;color:var(--text-muted);">以拇指與食指捏合，辨認並採收成熟紅果，累積進度進入工坊。</p>
+          <div class="stage-io">輸入：MediaPipe 捏合手勢 ／ 滑鼠點擊</div>
+        </a>
+
+        <a href="play.html#stage-2" class="card card-hover stage-card">
+          <span class="stage-num">STAGE 02 · 烘焙</span>
+          <h3>3D 滾筒烘豆</h3>
+          <p style="font-size:0.9rem;color:var(--text-muted);">持續握拳畫圓轉動金屬滾筒，觀察生豆轉為金黃與深棕，聆聽第一爆聲響。</p>
+          <div class="stage-io">輸入：MediaPipe 畫圓 ／ 3D 拖曳旋轉</div>
+        </a>
+
+        <a href="play.html#stage-3" class="card card-hover stage-card">
+          <span class="stage-num">STAGE 03 · 研磨</span>
+          <h3>選豆瓶與手搖研磨</h3>
+          <p style="font-size:0.9rem;color:var(--text-muted);">拿起水洗、日曬或蜜處理豆瓶查看風味介紹，接續手搖研磨咖啡粉。</p>
+          <div class="stage-io">輸入：豆瓶微動開關 ／ 虛擬開關切換</div>
+        </a>
+
+        <a href="play.html#stage-4" class="card card-hover stage-card">
+          <span class="stage-num">STAGE 04 · 手沖</span>
+          <h3>3D 細口壺手沖</h3>
+          <p style="font-size:0.9rem;color:var(--text-muted);">傾斜手沖壺並繞圓穩定注水，即時觸發 3D 水流與蒸氣粒子完成萃取。</p>
+          <div class="stage-io">輸入：MPU6050 傾角 ／ 手機陀螺儀 ／ 滑桿</div>
+        </a>
+
+        <a href="studio.html#latte" class="card card-hover stage-card">
+          <span class="stage-num">STAGE 05 · 拉花</span>
+          <h3>四步驟創意拉花</h3>
+          <p style="font-size:0.9rem;color:var(--text-muted);">進入數位創作工坊，依序完成愛心、葉形或鬱金香四段拉花成形。</p>
+          <div class="stage-io">輸入：指定手勢 ／ 互動步驟與筆刷</div>
+        </a>
+
+        <a href="studio.html#booth" class="card card-hover stage-card">
+          <span class="stage-num">STAGE 06 · 合影</span>
+          <h3>紀念合影與下載</h3>
+          <p style="font-size:0.9rem;color:var(--text-muted);">將真人影像與剛完成的拉花套入學徒背板，即時合成專屬紀念卡並下載。</p>
+          <div class="stage-io">輸出：Canvas 紀念卡 PNG ＋ 分享 QR</div>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="eyebrow">02 / EXPLORE MODULES</div>
+      <h2>專題成果四大分館</h2>
+      <p class="lead" style="margin-bottom:32px;">善用右上角「展演模式／技術模式」開關，可隨時在觀眾體驗與評審檢核視角之間切換。</p>
+
+      <div class="grid-2">
+        <div class="card card-hover portal-card">
+          <div>
+            <div class="portal-icon">☕</div>
+            <h3 style="margin-top:12px;">3D 互動試玩館（play.html）</h3>
+            <p style="font-size:0.92rem;color:var(--text-muted);">以 Three.js / WebGL 重現滾筒烘豆機與手沖壺水流粒子，支援手機陀螺儀、Web Audio 音效、數位孿生感測模擬器與 Web Serial Arduino 直連。</p>
+          </div>
+          <div><a href="play.html" class="btn btn-primary btn-sm">進入 3D 試玩 →</a></div>
+        </div>
+
+        <div class="card card-hover portal-card">
+          <div>
+            <div class="portal-icon">🎨</div>
+            <h3 style="margin-top:12px;">拉花與合影實驗室（studio.html）</h3>
+            <p style="font-size:0.92rem;color:var(--text-muted);">體驗愛心、葉形、鬱金香四步拉花，自動承接你選擇的豆種風味，開啟攝影機或上傳頭像合成「古坑咖啡學徒紀念卡」一鍵存檔。</p>
+          </div>
+          <div><a href="studio.html" class="btn btn-accent btn-sm">製作紀念卡 →</a></div>
+        </div>
+
+        <div class="card card-hover portal-card">
+          <div>
+            <div class="portal-icon">⚙️</div>
+            <h3 style="margin-top:12px;">系統架構與教學館（architecture.html）</h3>
+            <p style="font-size:0.92rem;color:var(--text-muted);">互動式人機資料流圖、Arduino（MPU6050 + 微動開關）與 Unity C# Serial 通訊範例程式碼、展場防呆與 3D 軌跡替代方案解析。</p>
+          </div>
+          <div><a href="architecture.html" class="btn btn-outline btn-sm">查看技術文件 →</a></div>
+        </div>
+
+        <div class="card card-hover portal-card">
+          <div>
+            <div class="portal-icon">🗂️</div>
+            <h3 style="margin-top:12px;">企劃沿革與海報館（archive.html）</h3>
+            <p style="font-size:0.92rem;color:var(--text-muted);">內建 A1 主視覺「修正前後」互動拉桿比對、操作說明海報檢視、10/17–12/21 設計演變時間軸，以及送印／展場驗收清單。</p>
+          </div>
+          <div><a href="archive.html" class="btn btn-outline btn-sm">翻閱檔案庫 →</a></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script src="js/nav.js"></script>
+</body>
+</html>

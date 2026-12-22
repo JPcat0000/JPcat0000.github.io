@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>企劃沿革與海報館｜古坑咖啡物語</title>
+  <link rel="stylesheet" href="css/theme.css">
+  <style>
+    .compare-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 28px;
+      align-items: start;
+    }
+    .ba-wrap {
+      position: relative;
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-lg);
+      border: 3px solid #fff;
+      user-select: none;
+      background: #fff;
+    }
+    .ba-wrap img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+    .ba-overlay {
+      position: absolute;
+      inset: 0;
+      width: 50%;
+      overflow: hidden;
+      border-right: 3px solid var(--caramel);
+    }
+    .ba-overlay img {
+      width: 200%;
+      max-width: none;
+    }
+    .ba-label {
+      position: absolute;
+      top: 14px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: rgba(43, 24, 16, 0.85);
+      color: #fff;
+      pointer-events: none;
+    }
+    .ba-label.left { left: 14px; }
+    .ba-label.right { right: 14px; background: rgba(62, 107, 72, 0.92); }
+    .timeline {
+      border-left: 3px solid var(--caramel-light);
+      padding-left: 24px;
+      display: grid;
+      gap: 20px;
+      margin-top: 24px;
+    }
+    .tl-item { position: relative; }
+    .tl-item::before {
+      content: '';
+      position: absolute;
+      left: -32px; top: 6px;
+      width: 13px; height: 13px;
+      border-radius: 50%;
+      background: var(--caramel);
+      border: 3px solid var(--bg);
+    }
+    .tl-date {
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--caramel);
+    }
+    .checklist label {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px dashed var(--border);
+      cursor: pointer;
+      font-size: 0.92rem;
+    }
+    @media (max-width: 880px) {
+      .compare-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <section class="section" style="padding-top:32px;">
+    <div class="container">
+      <div class="eyebrow">POSTER QA & PROJECT ARCHIVE</div>
+      <h1 style="font-size:clamp(1.7rem,3vw,2.4rem);">企劃沿革與 A1 海報比對</h1>
+      <p class="lead" style="margin-bottom:28px;">拖曳下方滑桿即時比對 A1 主視覺「修正前 vs. 精修定稿」，並檢視 10/17 至 12/22 的完整設計迭代紀錄。</p>
+
+      <div class="compare-grid">
+        <!-- Before / After Slider -->
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <h3>主視覺 A1 修正前後比對</h3>
+            <span class="pill">拖曳下方拉桿</span>
+          </div>
+          <div class="ba-wrap" id="baWrap">
+            <img src="assets/poster_main_v2.webp" alt="精修定稿">
+            <div class="ba-overlay" id="baOverlay">
+              <img src="assets/poster_main_v1.webp" id="baLeftImg" alt="修正前原稿">
+            </div>
+            <span class="ba-label left">修正前（舊名/錯字/重複名單）</span>
+            <span class="ba-label right">精修定稿（古坑咖啡物語）</span>
+          </div>
+          <input id="baSlider" type="range" min="0" max="100" value="50" style="width:100%;margin-top:14px;accent-color:var(--caramel);">
+          <div class="card" style="margin-top:14px;padding:16px;font-size:0.86rem;">
+            <strong>已修正 3 大瑕疵：</strong>① 右上招牌「古抗咖啡 / Gukieng」→「古坑咖啡 / Gukeng」；② 主標題統一為「古坑咖啡物語」；③ 清除底部重複組員名單，核對「奚美瑜」無誤。
+          </div>
+        </div>
+
+        <!-- Operation Poster -->
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <h3>操作說明海報（F003 六關版）</h3>
+            <span class="pill">7016 × 9933 px · 300 dpi</span>
+          </div>
+          <div class="ba-wrap">
+            <img src="assets/poster_ops.webp" alt="古坑咖啡物語 操作說明海報">
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-alt">
+    <div class="container grid-2">
+      <!-- Timeline -->
+      <div>
+        <div class="eyebrow">EVOLUTION TIMELINE</div>
+        <h2>從五幕故事到六關體驗</h2>
+        <div class="timeline">
+          <div class="tl-item">
+            <div class="tl-date">2026/10/17</div>
+            <h3>v1.0 初稿定案</h3>
+            <p style="font-size:0.88rem;color:var(--text-muted);">選定雲林「農業與飲食生活意象」，提出採果、陶壺烘焙、手沖、拉花/傳照、合影五幕企劃與三大參考案例。</p>
+          </div>
+          <div class="tl-item">
+            <div class="tl-date">2026/11/09 – 11/15</div>
+            <h3>雙手第一人稱視角與四步拉花</h3>
+            <p style="font-size:0.88rem;color:var(--text-muted);">確立製作過程只露雙手、合影才真人入鏡；將拉花收斂為愛心、葉形、鬱金香三款各四步驟。</p>
+          </div>
+          <div class="tl-item">
+            <div class="tl-date">2026/12/05 – 12/20</div>
+            <h3>分層素材與金屬器具定稿</h3>
+            <p style="font-size:0.88rem;color:var(--text-muted);">拆離背景、空杯與 12 張拉花透明圖層、8 幀磨豆機把手、12 種學徒表情與臉部／杯面挖空合影背板。</p>
+          </div>
+          <div class="tl-item">
+            <div class="tl-date">2026/12/21 – 12/22</div>
+            <h3>系統定型與 A1 海報精修</h3>
+            <p style="font-size:0.88rem;color:var(--text-muted);">改為 Arduino、移除咖啡香氣、定名為《古坑咖啡物語》，完成主視覺錯字與名單精修並建置 Web 成果展館。</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Checklist -->
+      <div>
+        <div class="eyebrow">DELIVERY CHECKLIST</div>
+        <h2>送印與展場驗收清單</h2>
+        <div class="card checklist" style="margin-top:20px;">
+          <label><input type="checkbox" checked> 兩張海報的作品名稱（古坑咖啡物語）、組員（彭怡甄、奚美瑜、洪芷芸、林祺仁）與指導老師（王照明）已統一且無重複字列。</label>
+          <label><input type="checkbox" checked> 右上角木頭招牌已修正為「古坑咖啡 / Gukeng Coffee」。</label>
+          <label><input type="checkbox"> 確認第三關豆瓶文案與美術標示一致（水洗／日曬／蜜處理 vs. 焙度色差）。</label>
+          <label><input type="checkbox"> 實機驗證 MediaPipe 手勢、豆瓶微動開關與手沖壺 MPU6050 傾角（30°–75°）。</label>
+          <label><input type="checkbox"> 實測展場網路環境下，手機掃描 QR Code 下載合影與 24 小時自動刪除機制。</label>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script src="js/nav.js"></script>
+  <script>
+    (function () {
+      const slider = document.getElementById('baSlider');
+      const overlay = document.getElementById('baOverlay');
+      const leftImg = document.getElementById('baLeftImg');
+      const wrap = document.getElementById('baWrap');
+
+      function updateSlider() {
+        const pct = Number(slider.value);
+        overlay.style.width = pct + '%';
+        leftImg.style.width = wrap.clientWidth + 'px';
+      }
+      slider.addEventListener('input', updateSlider);
+      window.addEventListener('resize', updateSlider);
+      window.addEventListener('load', updateSlider);
+      updateSlider();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>拉花與合影實驗室｜古坑咖啡物語</title>
+  <link rel="stylesheet" href="css/theme.css">
+  <style>
+    .studio-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 28px;
+      align-items: start;
+    }
+    .canvas-frame {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: var(--shadow-md);
+      text-align: center;
+    }
+    canvas {
+      max-width: 100%;
+      height: auto;
+      border-radius: 16px;
+      display: block;
+      margin: 0 auto;
+    }
+    .pattern-row {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin: 14px 0;
+    }
+    .step-dots {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      margin: 12px 0;
+    }
+    .step-dot {
+      width: 34px; height: 34px;
+      border-radius: 50%;
+      border: 1.5px solid var(--border);
+      background: var(--bg);
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .step-dot.active {
+      background: var(--caramel);
+      color: #fff;
+      border-color: var(--caramel);
+    }
+    .input-field {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      font-family: var(--font-sans);
+      font-size: 0.95rem;
+      margin-top: 6px;
+    }
+    @media (max-width: 880px) {
+      .studio-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <section class="section" style="padding-top:32px;">
+    <div class="container">
+      <div class="eyebrow">STAGE 05 & 06 · LATTE ART & PHOTO BOOTH</div>
+      <h1 style="font-size:clamp(1.7rem,3vw,2.4rem);">拉花與合影實驗室</h1>
+      <p class="lead" style="margin-bottom:28px;">完成四步驟數位創意拉花後，右側將即時套入你的專屬「古坑咖啡學徒紀念卡」，並承接你在第 3 關選擇的豆種風味。</p>
+
+      <div class="studio-grid">
+        <!-- Stage 5: Latte Art -->
+        <div class="canvas-frame" id="latte">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+            <h3>05 創意拉花工坊</h3>
+            <span class="pill" id="stepLabel">步驟 4 / 4</span>
+          </div>
+          <canvas id="latteCanvas" width="420" height="420"></canvas>
+          <div class="pattern-row">
+            <button class="btn btn-primary btn-sm pat-btn" data-pat="heart">🤍 愛心</button>
+            <button class="btn btn-outline btn-sm pat-btn" data-pat="rosetta">🌿 葉形</button>
+            <button class="btn btn-outline btn-sm pat-btn" data-pat="tulip">🌷 鬱金香</button>
+          </div>
+          <div class="step-dots">
+            <button class="step-dot" data-step="1">1</button>
+            <button class="step-dot" data-step="2">2</button>
+            <button class="step-dot" data-step="3">3</button>
+            <button class="step-dot active" data-step="4">4</button>
+          </div>
+          <p id="latteHint" style="font-size:0.84rem;color:var(--text-muted);">步驟 4：抬壺拉高收尾切線，完成愛心拉花！</p>
+        </div>
+
+        <!-- Stage 6: Photo Card Booth -->
+        <div class="canvas-frame" id="booth">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+            <h3>06 專屬紀念卡合成</h3>
+            <span class="pill" id="flavorBadge">水洗（花香・柑橘）</span>
+          </div>
+          <canvas id="cardCanvas" width="600" height="800" style="box-shadow:var(--shadow-sm);"></canvas>
+
+          <div style="text-align:left;margin-top:16px;display:grid;gap:12px;">
+            <div>
+              <label style="font-size:0.85rem;font-weight:700;">學徒署名</label>
+              <input id="apprenticeName" class="input-field" type="text" value="古坑咖啡學徒" maxlength="16">
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <label class="btn btn-outline btn-sm" style="cursor:pointer;">
+                📷 上傳頭像照片
+                <input id="photoUpload" type="file" accept="image/*" style="display:none;">
+              </label>
+              <button id="downloadCardBtn" class="btn btn-accent btn-sm" type="button">⬇ 下載專屬紀念卡 PNG</button>
+            </div>
+            <p style="font-size:0.78rem;color:var(--text-muted);">隱私說明：所有影像僅於你的瀏覽器本機端合成，不會上傳至任何伺服器。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script src="js/nav.js"></script>
+  <script>
+    (function () {
+      const latteCanvas = document.getElementById('latteCanvas');
+      const lctx = latteCanvas.getContext('2d');
+      const cardCanvas = document.getElementById('cardCanvas');
+      const cctx = cardCanvas.getContext('2d');
+
+      const state = GukengState.get();
+      let pattern = state.lattePattern || 'heart';
+      let step = state.latteStep || 4;
+      let userPhoto = null;
+
+      const HINTS = {
+        heart: ['步驟 1：高處細流融合基底', '步驟 2：壓低壺嘴注入奶泡白圓', '步驟 3：持續擴大愛心主體', '步驟 4：抬壺向前切線完成愛心！'],
+        rosetta: ['步驟 1：均勻融合濃縮基底', '步驟 2：左右擺動形成葉片紋理', '步驟 3：邊擺邊向後退拉出層次', '步驟 4：抬壺收尾切出葉脈！'],
+        tulip: ['步驟 1：融合基底並推出第一層', '步驟 2：疊加第二層奶泡花瓣', '步驟 3：推出第三層飽滿花心', '步驟 4：抬壺俐落切線完成鬱金香！'],
+      };
+
+      function drawLatte(ctx, size, pat, st) {
+        const cx = size / 2, cy = size / 2, r = size * 0.42;
+        ctx.clearRect(0, 0, size, size);
+
+        // Cup outer saucer & rim
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, r + 14, 0, Math.PI * 2);
+        ctx.fillStyle = '#F7F2EB';
+        ctx.fill();
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = '#DFD3C3';
+        ctx.stroke();
+
+        // Espresso crema gradient
+        const grad = ctx.createRadialGradient(cx, cy, r * 0.1, cx, cy, r);
+        grad.addColorStop(0, '#B8763C');
+        grad.addColorStop(0.75, '#8B5022');
+        grad.addColorStop(1, '#5C3214');
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.fillStyle = grad;
+        ctx.fill();
+
+        // Draw foam art by pattern & step
+        ctx.fillStyle = '#FFF9F0';
+        ctx.strokeStyle = '#FFF9F0';
+        const scale = r / 150;
+        ctx.translate(cx, cy);
+        ctx.scale(scale, scale);
+
+        if (pat === 'heart') {
+          if (st >= 1) {
+            ctx.beginPath(); ctx.arc(0, 10, 26, 0, Math.PI * 2); ctx.fill();
+          }
+          if (st >= 2) {
+            ctx.beginPath(); ctx.arc(0, 5, 48, 0, Math.PI * 2); ctx.fill();
+          }
+          if (st >= 3) {
+            ctx.beginPath();
+            ctx.moveTo(0, 72);
+            ctx.bezierCurveTo(-90, 20, -90, -70, 0, -30);
+            ctx.bezierCurveTo(90, -70, 90, 20, 0, 72);
+            ctx.fill();
+          }
+          if (st >= 4) {
+            // Subtle crema outline inside heart
+            ctx.strokeStyle = '#A86732';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(0, 52);
+            ctx.bezierCurveTo(-60, 12, -60, -48, 0, -18);
+            ctx.bezierCurveTo(60, -48, 60, 12, 0, 52);
+            ctx.stroke();
+          }
+        } else if (pat === 'rosetta') {
+          const leaves = st * 2;
+          for (let i = 0; i < leaves; i++) {
+            const y = 60 - i * 18;
+            const w = 58 - i * 5;
+            ctx.beginPath();
+            ctx.ellipse(-w * 0.45, y, w * 0.5, 9, -0.35, 0, Math.PI * 2);
+            ctx.ellipse(w * 0.45, y, w * 0.5, 9, 0.35, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          if (st >= 4) {
+            ctx.beginPath(); ctx.arc(0, -78, 16, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#FFF9F0'; ctx.lineWidth = 5;
+            ctx.beginPath(); ctx.moveTo(0, 76); ctx.lineTo(0, -78); ctx.stroke();
+          }
+        } else if (pat === 'tulip') {
+          const layers = Math.min(st, 3);
+          for (let i = 0; i < layers; i++) {
+            const y = 45 - i * 38;
+            const w = 64 - i * 12;
+            ctx.beginPath();
+            ctx.arc(0, y, w, 0, Math.PI, false);
+            ctx.quadraticCurveTo(0, y - 22, w, y);
+            ctx.fill();
+          }
+          if (st >= 4) {
+            ctx.beginPath();
+            ctx.moveTo(0, -25);
+            ctx.bezierCurveTo(-36, -50, -36, -86, 0, -68);
+            ctx.bezierCurveTo(36, -86, 36, -50, 0, -25);
+            ctx.fill();
+          }
+        }
+        ctx.restore();
+      }
+
+      function renderCard() {
+        const w = cardCanvas.width, h = cardCanvas.height;
+        const curState = GukengState.get();
+        const name = document.getElementById('apprenticeName').value.trim() || '古坑咖啡學徒';
+
+        // Warm parchment card background
+        const bg = cctx.createLinearGradient(0, 0, 0, h);
+        bg.addColorStop(0, '#FDF8F0');
+        bg.addColorStop(1, '#EFE2D1');
+        cctx.fillStyle = bg;
+        cctx.fillRect(0, 0, w, h);
+
+        // Decorative border
+        cctx.strokeStyle = '#C87D32';
+        cctx.lineWidth = 6;
+        cctx.strokeRect(20, 20, w - 40, h - 40);
+
+        // Header
+        cctx.fillStyle = '#2B1810';
+        cctx.font = 'bold 34px "Noto Serif TC", serif';
+        cctx.textAlign = 'center';
+        cctx.fillText('古坑咖啡物語', w / 2, 82);
+        cctx.fillStyle = '#6E5849';
+        cctx.font = '16px "Noto Sans TC", sans-serif';
+        cctx.fillText('GUKENG COFFEE STORY · 專屬學徒紀念卡', w / 2, 112);
+
+        // Portrait Circle
+        cctx.save();
+        cctx.beginPath();
+        cctx.arc(w / 2, 240, 88, 0, Math.PI * 2);
+        cctx.fillStyle = '#E6D5C3';
+        cctx.fill();
+        cctx.clip();
+        if (userPhoto) {
+          const ratio = Math.max(176 / userPhoto.width, 176 / userPhoto.height);
+          const dw = userPhoto.width * ratio, dh = userPhoto.height * ratio;
+          cctx.drawImage(userPhoto, w / 2 - dw / 2, 240 - dh / 2, dw, dh);
+        } else {
+          cctx.fillStyle = '#5C3A21';
+          cctx.font = '64px sans-serif';
+          cctx.textAlign = 'center';
+          cctx.fillText('🧑‍🍳', w / 2, 262);
+        }
+        cctx.restore();
+        cctx.strokeStyle = '#fff';
+        cctx.lineWidth = 6;
+        cctx.beginPath(); cctx.arc(w / 2, 240, 88, 0, Math.PI * 2); cctx.stroke();
+
+        // Draw Latte Cup in lower middle
+        cctx.drawImage(latteCanvas, w / 2 - 125, 355, 250, 250);
+
+        // Apprentice Name & Flavor
+        cctx.fillStyle = '#2B1810';
+        cctx.font = 'bold 28px "Noto Serif TC", serif';
+        cctx.fillText(name, w / 2, 650);
+
+        cctx.fillStyle = '#3E6B48';
+        cctx.font = 'bold 18px "Noto Sans TC", sans-serif';
+        cctx.fillText(`風味選豆：${curState.beanProcess}`, w / 2, 688);
+
+        // Footer
+        cctx.fillStyle = '#6E5849';
+        cctx.font = '14px "Noto Sans TC", sans-serif';
+        cctx.fillText(`國立雲林科技大學 · 115-1 互動媒體整合 ｜ ${new Date().toLocaleDateString('zh-TW')}`, w / 2, 748);
+      }
+
+      function refreshAll() {
+        drawLatte(lctx, 420, pattern, step);
+        document.getElementById('stepLabel').textContent = `步驟 ${step} / 4`;
+        document.getElementById('latteHint').textContent = HINTS[pattern][step - 1];
+        document.getElementById('flavorBadge').textContent = GukengState.get().beanProcess;
+        GukengState.set({ lattePattern: pattern, latteStep: step });
+        renderCard();
+      }
+
+      document.querySelectorAll('.pat-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          pattern = btn.dataset.pat;
+          document.querySelectorAll('.pat-btn').forEach((b) => {
+            b.className = b === btn ? 'btn btn-primary btn-sm pat-btn' : 'btn btn-outline btn-sm pat-btn';
+          });
+          refreshAll();
+        });
+      });
+
+      document.querySelectorAll('.step-dot').forEach((dot) => {
+        dot.addEventListener('click', () => {
+          step = Number(dot.dataset.step);
+          document.querySelectorAll('.step-dot').forEach((d) => d.classList.toggle('active', Number(d.dataset.step) === step));
+          refreshAll();
+        });
+      });
+
+      document.getElementById('apprenticeName').addEventListener('input', renderCard);
+
+      document.getElementById('photoUpload').addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const img = new Image();
+        img.onload = () => { userPhoto = img; renderCard(); };
+        img.src = URL.createObjectURL(file);
+      });
+
+      document.getElementById('downloadCardBtn').addEventListener('click', () => {
+        const a = document.createElement('a');
+        a.download = `古坑咖啡物語_紀念卡_${Date.now()}.png`;
+        a.href = cardCanvas.toDataURL('image/png');
+        a.click();
+      });
+
+      refreshAll();
+    })();
+  </script>
+</body>
+</html>

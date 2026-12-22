@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>3D 互動試玩館｜古坑咖啡物語</title>
+  <link rel="stylesheet" href="css/theme.css">
+  <style>
+    .play-layout {
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      gap: 24px;
+      align-items: start;
+    }
+    .stage-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+    .stage-tab {
+      padding: 10px 18px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      color: var(--text-muted);
+      transition: all 0.2s;
+    }
+    .stage-tab.active {
+      background: var(--espresso);
+      color: #fff;
+      border-color: var(--espresso);
+    }
+    .viewport-card {
+      position: relative;
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #F6EFE6;
+      box-shadow: var(--shadow-md);
+    }
+    #canvas3d {
+      width: 100%;
+      height: 460px;
+      display: block;
+      cursor: pointer;
+    }
+    .hud-bar {
+      padding: 16px 20px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      background: var(--bg-alt);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--caramel), var(--forest));
+      transition: width 0.25s ease;
+    }
+    .control-box { display: flex; flex-direction: column; gap: 16px; }
+    .bottle-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .bottle-btn {
+      padding: 10px 6px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      background: var(--bg);
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 0.84rem;
+      text-align: center;
+      transition: all 0.2s;
+    }
+    .bottle-btn.selected {
+      border-color: var(--caramel);
+      background: #FFF6E8;
+      color: var(--espresso);
+    }
+    .telemetry-panel {
+      background: #161B22;
+      color: #C9D1D9;
+      border-radius: var(--radius-md);
+      padding: 18px;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      border: 1px solid #30363D;
+    }
+    .telemetry-panel h4 { color: #7EE787; margin-bottom: 10px; font-size: 0.86rem; }
+    .log-box {
+      background: #0D1117;
+      border-radius: 8px;
+      padding: 10px;
+      height: 110px;
+      overflow-y: auto;
+      font-size: 0.74rem;
+      color: #8B949E;
+      margin-top: 10px;
+    }
+    @media (max-width: 960px) {
+      .play-layout { grid-template-columns: 1fr; }
+      #canvas3d { height: 360px; }
+    }
+  </style>
+</head>
+<body>
+  <section class="section" style="padding-top:32px;">
+    <div class="container">
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px;margin-bottom:20px;">
+        <div>
+          <div class="eyebrow">THREE.JS / WEBGL · DIGITAL TWIN</div>
+          <h1 style="font-size:clamp(1.7rem,3vw,2.4rem);">3D 互動試玩館（第 1–4 關）</h1>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button id="muteBtn" class="btn btn-outline btn-sm" type="button">🔊 音效：開</button>
+          <a href="studio.html" class="btn btn-accent btn-sm">前往第 5–6 關（拉花與合影）→</a>
+        </div>
+      </div>
+
+      <div class="stage-tabs" role="tablist">
+        <button class="stage-tab active" data-stage="1">01 咖啡果實採摘</button>
+        <button class="stage-tab" data-stage="2">02 3D 滾筒烘豆</button>
+        <button class="stage-tab" data-stage="3">03 豆瓶與手搖研磨</button>
+        <button class="stage-tab" data-stage="4">04 3D 細口壺手沖</button>
+      </div>
+
+      <div class="play-layout">
+        <!-- 3D Viewport -->
+        <div class="viewport-card">
+          <div id="canvas3d"></div>
+          <div class="hud-bar">
+            <div style="flex:1;min-width:220px;">
+              <div id="hudTitle" style="font-weight:700;color:var(--espresso);">關卡 01：點擊飽滿的紅色咖啡櫻桃完成採摘</div>
+              <div id="hudMsg" style="font-size:0.86rem;color:var(--text-muted);margin-top:2px;">提示：綠色果實尚未成熟，請挑出 6 顆紅果。</div>
+              <div class="progress-track"><div id="progressFill" class="progress-fill"></div></div>
+            </div>
+            <button id="nextStageBtn" class="btn btn-primary btn-sm" type="button">下一關 →</button>
+          </div>
+        </div>
+
+        <!-- Right Control Panel -->
+        <div class="control-box">
+          <div class="card" id="stageControls">
+            <!-- Dynamically populated per stage -->
+          </div>
+
+          <!-- Digital Twin Telemetry Panel (Always shown in Tech Mode, or expandable) -->
+          <div class="telemetry-panel tech-only">
+            <h4>[DIGITAL TWIN · 感測器監控]</h4>
+            <div>SOURCE: <span id="tSource" style="color:#fff;">SIMULATOR</span></div>
+            <div>STAGE : <span id="tStage">1</span> ｜ GESTURE: <span id="tGesture">IDLE</span></div>
+            <div>MPU6050 TILT: <span id="tTilt" style="color:#79C0FF;">0°</span></div>
+            <div>BOTTLE SWITCH: <span id="tBottle" style="color:#D2A8FF;">NONE</span></div>
+            <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
+              <button id="connectSerialBtn" class="btn btn-sm" style="background:#238636;color:#fff;" type="button">連接實體 Arduino (Web Serial)</button>
+            </div>
+            <div class="log-box" id="serialLog">等待感測器訊號或模擬輸入...</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+  <script src="js/nav.js"></script>
+  <script src="js/serial-sim.js"></script>
+  <script src="js/scene3d.js"></script>
+  <script>
+    (function () {
+      let currentStage = 1;
+      const hudTitle = document.getElementById('hudTitle');
+      const hudMsg = document.getElementById('hudMsg');
+      const progressFill = document.getElementById('progressFill');
+      const stageControls = document.getElementById('stageControls');
+      const serialLog = document.getElementById('serialLog');
+
+      function appendLog(msg) {
+        const line = document.createElement('div');
+        line.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+        serialLog.prepend(line);
+      }
+
+      const STAGE_INFO = {
+        1: {
+          title: '關卡 01：咖啡果實採摘',
+          msg: '直接點擊 3D 樹枝上的紅色咖啡櫻桃（模擬 MediaPipe 捏合手勢）。',
+          controls: `
+            <h3>操作指引</h3>
+            <p style="font-size:0.88rem;color:var(--text-muted);margin-bottom:12px;">展場使用攝影機辨識拇指與食指捏合動作；網頁版可直接點擊 3D 畫面中的紅果。</p>
+            <button class="btn btn-outline btn-sm" onclick="Gukeng3D.loadStage(1)">重置果實</button>
+          `,
+        },
+        2: {
+          title: '關卡 02：3D 金屬滾筒烘豆',
+          msg: '連續點擊「轉動滾筒」模擬握拳畫圓，觀察豆色轉變與第一爆聲響。',
+          controls: `
+            <h3>烘焙控制</h3>
+            <p style="font-size:0.88rem;color:var(--text-muted);margin-bottom:14px;">持續轉動滾筒以均勻受熱，完成後生豆會由淺綠轉為醇厚焦糖棕。</p>
+            <button class="btn btn-primary" style="width:100%;" onclick="Gukeng3D.spinRoaster()">🔄 轉動滾筒（模擬握拳畫圓）</button>
+          `,
+        },
+        3: {
+          title: '關卡 03：豆瓶微動開關與手搖研磨',
+          msg: '先選擇一瓶咖啡豆查看風味（將帶入最終紀念卡），再轉動手搖磨豆機。',
+          controls: `
+            <h3>1. 拿起豆瓶（微動開關）</h3>
+            <div class="bottle-grid" style="margin:10px 0 14px;">
+              <button class="bottle-btn selected" data-b="1" data-label="水洗（花香・柑橘）">💧 水洗<br><small>清香花果</small></button>
+              <button class="bottle-btn" data-b="2" data-label="日曬（熱帶果・焦糖）">☀️ 日曬<br><small>甜感濃郁</small></button>
+              <button class="bottle-btn" data-b="3" data-label="蜜處理（蜂蜜・堅果）">🍯 蜜處理<br><small>平衡滑順</small></button>
+            </div>
+            <h3>2. 手搖研磨</h3>
+            <button class="btn btn-primary" style="width:100%;margin-top:8px;" onclick="Gukeng3D.turnGrinder()">⚙️ 轉動磨豆機把手</button>
+          `,
+        },
+        4: {
+          title: '關卡 04：3D 細口壺手沖萃取',
+          msg: '將傾角維持在 30°–75° 之間穩定注水，或啟用手機陀螺儀直接傾斜手機倒水！',
+          controls: `
+            <h3>MPU6050 傾角控制</h3>
+            <label style="font-size:0.86rem;font-weight:700;display:block;margin:8px 0;">
+              手沖壺傾角：<span id="tiltVal">0°</span>
+            </label>
+            <input id="tiltSlider" type="range" min="0" max="85" value="0" style="width:100%;accent-color:var(--caramel);">
+            <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;">
+              <button id="gyroBtn" class="btn btn-accent btn-sm" type="button">📱 啟用手機陀螺儀</button>
+              <button class="btn btn-outline btn-sm" type="button" onclick="document.getElementById('tiltSlider').value=48;document.getElementById('tiltSlider').dispatchEvent(new Event('input'))">自動注水 (48°)</button>
+            </div>
+            <p id="gyroStatus" style="font-size:0.8rem;color:var(--text-muted);margin-top:8px;"></p>
+          `,
+        },
+      };
+
+      function switchStage(num) {
+        currentStage = num;
+        document.querySelectorAll('.stage-tab').forEach((t) => t.classList.toggle('active', Number(t.dataset.stage) === num));
+        const info = STAGE_INFO[num];
+        hudTitle.textContent = info.title;
+        hudMsg.textContent = info.msg;
+        progressFill.style.width = '0%';
+        stageControls.innerHTML = info.controls;
+        Gukeng3D.loadStage(num);
+        GukengSensors.emit({ stage: num, tiltDeg: 0 });
+
+        if (num === 3) {
+          stageControls.querySelectorAll('.bottle-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              stageControls.querySelectorAll('.bottle-btn').forEach((b) => b.classList.remove('selected'));
+              btn.classList.add('selected');
+              GukengState.set({ beanProcess: btn.dataset.label });
+              GukengSensors.emit({ bottleId: Number(btn.dataset.b), gesture: 'SWITCH_TRIGGER' });
+              GukengSensors.sfxPick();
+              hudMsg.textContent = `已選擇：${btn.dataset.label}（已記錄至紀念卡）`;
+            });
+          });
+        }
+        if (num === 4) {
+          const slider = document.getElementById('tiltSlider');
+          const tiltVal = document.getElementById('tiltVal');
+          slider.addEventListener('input', () => {
+            const deg = Number(slider.value);
+            tiltVal.textContent = deg + '°';
+            Gukeng3D.setTilt(deg);
+            GukengSensors.emit({ tiltDeg: deg, source: 'SLIDER_SIM' });
+          });
+          document.getElementById('gyroBtn').addEventListener('click', () => {
+            GukengSensors.enableGyro((msg) => {
+              document.getElementById('gyroStatus').textContent = msg;
+            });
+          });
+        }
+      }
+
+      document.querySelectorAll('.stage-tab').forEach((btn) => {
+        btn.addEventListener('click', () => switchStage(Number(btn.dataset.stage)));
+      });
+
+      document.getElementById('nextStageBtn').addEventListener('click', () => {
+        if (currentStage < 4) switchStage(currentStage + 1);
+        else location.href = 'studio.html';
+      });
+
+      document.getElementById('muteBtn').addEventListener('click', (e) => {
+        const next = !GukengSensors.isMuted();
+        GukengSensors.setMuted(next);
+        e.target.textContent = next ? '🔇 音效：關' : '🔊 音效：開';
+      });
+
+      document.getElementById('connectSerialBtn').addEventListener('click', () => {
+        GukengSensors.connectWebSerial(appendLog);
+      });
+
+      GukengSensors.subscribe((t) => {
+        document.getElementById('tSource').textContent = t.source;
+        document.getElementById('tStage').textContent = t.stage;
+        document.getElementById('tGesture').textContent = t.gesture;
+        document.getElementById('tTilt').textContent = t.tiltDeg + '°';
+        const bNames = ['NONE', '1:水洗', '2:日曬', '3:蜜處理'];
+        document.getElementById('tBottle').textContent = bNames[t.bottleId] || 'NONE';
+        if (currentStage === 4 && (t.source === 'MOBILE_GYRO' || t.source === 'ARDUINO_SERIAL')) {
+          Gukeng3D.setTilt(t.tiltDeg);
+          const slider = document.getElementById('tiltSlider');
+          const tiltVal = document.getElementById('tiltVal');
+          if (slider) slider.value = t.tiltDeg;
+          if (tiltVal) tiltVal.textContent = t.tiltDeg + '°';
+        }
+      });
+
+      Gukeng3D.init(document.getElementById('canvas3d'), (stage, pct, msg) => {
+        if (pct !== null) progressFill.style.width = pct + '%';
+        if (msg) hudMsg.textContent = msg;
+      });
+
+      // Support hash deep-linking (#stage-1 .. #stage-4)
+      const hashMatch = location.hash.match(/stage-([1-4])/);
+      switchStage(hashMatch ? Number(hashMatch[1]) : 1);
+    })();
+  </script>
+</body>
+</html>

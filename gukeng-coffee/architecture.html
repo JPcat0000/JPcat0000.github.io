@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>系統架構與教學館｜古坑咖啡物語</title>
+  <link rel="stylesheet" href="css/theme.css">
+  <style>
+    .flow-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin: 24px 0;
+    }
+    .flow-node {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .flow-node:hover, .flow-node.active {
+      border-color: var(--caramel);
+      box-shadow: var(--shadow-md);
+    }
+    .code-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    pre.code-block {
+      background: #161B22;
+      color: #E6EDF3;
+      padding: 20px;
+      border-radius: var(--radius-md);
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+      line-height: 1.55;
+      border: 1px solid #30363D;
+    }
+    .code-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+  </style>
+</head>
+<body>
+  <section class="section" style="padding-top:32px;">
+    <div class="container">
+      <div class="eyebrow">SYSTEM ARCHITECTURE & TUTORIAL</div>
+      <h1 style="font-size:clamp(1.7rem,3vw,2.4rem);">系統架構與實作教學館</h1>
+      <p class="lead">點選下方任一架構節點查看硬體接線、訊號協定與防呆設計，並可直接複製 Arduino 與 Unity C# 整合範例程式碼。</p>
+
+      <!-- Interactive Architecture Flow -->
+      <div class="flow-grid" id="flowGrid">
+        <div class="flow-node active" data-node="input">
+          <span class="pill">01 INPUT</span>
+          <h3 style="margin-top:8px;">感測與手勢輸入</h3>
+          <p style="font-size:0.86rem;color:var(--text-muted);">攝影機（手勢）、豆瓶底座微動開關 ×3、手沖壺 MPU6050。</p>
+        </div>
+        <div class="flow-node" data-node="process">
+          <span class="pill">02 PROCESS</span>
+          <h3 style="margin-top:8px;">資料處理與狀態機</h3>
+          <p style="font-size:0.86rem;color:var(--text-muted);">MediaPipe 辨識手勢、Arduino 封裝 JSON、Unity 管理六關狀態機。</p>
+        </div>
+        <div class="flow-node" data-node="output">
+          <span class="pill">03 OUTPUT</span>
+          <h3 style="margin-top:8px;">視覺回饋與紀念照</h3>
+          <p style="font-size:0.86rem;color:var(--text-muted);">大螢幕即時動畫、拉花成果合成、QR Code 手機下載（已移除香氣）。</p>
+        </div>
+        <div class="flow-node" data-node="fallback">
+          <span class="pill">04 FALLBACK</span>
+          <h3 style="margin-top:8px;">展場防呆與備援</h3>
+          <p style="font-size:0.86rem;color:var(--text-muted);">傾角區間替代 3D 軌跡、斷線自動重連、鍵盤與本網站 Web Serial 備援。</p>
+        </div>
+      </div>
+
+      <div class="card" id="nodeDetail" style="margin-bottom:40px;background:#FFFDF9;">
+        <!-- Filled by JS -->
+      </div>
+
+      <!-- Code Examples -->
+      <div class="eyebrow">READY-TO-USE CODE</div>
+      <h2>核心通訊範例程式碼</h2>
+      <p class="lead" style="margin-bottom:18px;">採用 <strong>統一 JSON 行協定（NDJSON, 115200 baud）</strong>，同時相容 Unity C# 與本網站的 Chrome Web Serial API。</p>
+
+      <div class="code-tabs">
+        <button class="btn btn-primary btn-sm code-tab" data-lang="arduino">Arduino (MPU6050 + 微動開關)</button>
+        <button class="btn btn-outline btn-sm code-tab" data-lang="unity">Unity C# (SerialManager.cs)</button>
+      </div>
+
+      <div class="code-header">
+        <span id="codeFilename" style="font-family:var(--font-mono);font-size:0.85rem;color:var(--text-muted);">gukeng_sensors.ino</span>
+        <button id="copyCodeBtn" class="btn btn-outline btn-sm" type="button">📋 複製程式碼</button>
+      </div>
+      <pre class="code-block" id="codeDisplay"></pre>
+    </div>
+  </section>
+
+  <script src="js/nav.js"></script>
+  <script>
+    (function () {
+      const DETAILS = {
+        input: `
+          <h3>01｜輸入層：多模態體感與實體道具</h3>
+          <ul style="margin-left:20px;margin-top:8px;color:var(--text-muted);font-size:0.92rem;">
+            <li><strong>RGB 攝影機（MediaPipe Hands）</strong>：負責第 1 關捏合採摘、第 2 關握拳畫圓烘豆、第 5 關拉花手勢、第 6 關雙手開合 3 次觸發倒數拍照。</li>
+            <li><strong>豆瓶微動開關 × 3（D2 / D3 / D4, INPUT_PULLUP）</strong>：平放時壓住開關為 LOW，拿起豆瓶變為 HIGH，立即觸發對應風味介紹並進入研磨。</li>
+            <li><strong>手沖壺 MPU6050（I2C: SDA/SCL）</strong>：只取 Pitch/Roll 傾角與角速度變化，<strong>不強行積分求 3D 空間位移</strong>，徹底避免漂移卡關。</li>
+          </ul>
+        `,
+        process: `
+          <h3>02｜處理層：單一場景管理器 ＋ 六關獨立控制器</h3>
+          <ul style="margin-left:20px;margin-top:8px;color:var(--text-muted);font-size:0.92rem;">
+            <li>每關統一實作 <code>Enter → Active → Complete → Reset</code> 四種狀態，避免切換關卡時感測器殘留事件誤觸。</li>
+            <li>Arduino 以 20Hz 頻率輸出單行 JSON：<code>{"tilt":45.2,"gyro":12.4,"bottle":1}</code>，方便 Unity 與本網頁版共用同一份韌體。</li>
+          </ul>
+        `,
+        output: `
+          <h3>03｜輸出層：即時畫面、合影背板與 QR Code</h3>
+          <ul style="margin-left:20px;margin-top:8px;color:var(--text-muted);font-size:0.92rem;">
+            <li>第 6 關將攝影機畫面裁切至透明背板臉部區，並將第 5 關的拉花透明圖層疊入學徒手中杯面。</li>
+            <li>合成後產出含隨機 token 的下載頁 QR Code，並明示 24 小時後自動清除影像以符合個資與肖像規範。</li>
+          </ul>
+        `,
+        fallback: `
+          <h3>04｜展場防呆與雙重備援機制</h3>
+          <ul style="margin-left:20px;margin-top:8px;color:var(--text-muted);font-size:0.92rem;">
+            <li><strong>超時跳關</strong>：單關操作超過 45 秒顯示引導動畫，避免展場排隊壅塞（目標單人 3–4 分鐘）。</li>
+            <li><strong>鍵盤／網頁備援</strong>：若現場攝影機逆光或 Serial 斷線，工作人員可按快捷鍵推進，或直接切換至本網站 <code>play.html</code> 繼續展出。</li>
+          </ul>
+        `,
+      };
+
+      const CODES = {
+        arduino: {
+          name: 'gukeng_sensors.ino',
+          code: `#include <Wire.h>
+#include <MPU6050.h>
+
+MPU6050 mpu;
+const int PIN_BOTTLE_1 = 2; // 水洗微動開關
+const int PIN_BOTTLE_2 = 3; // 日曬微動開關
+const int PIN_BOTTLE_3 = 4; // 蜜處理微動開關
+
+void setup() {
+  Serial.begin(115200);
+  Wire.begin();
+  mpu.initialize();
+  pinMode(PIN_BOTTLE_1, INPUT_PULLUP);
+  pinMode(PIN_BOTTLE_2, INPUT_PULLUP);
+  pinMode(PIN_BOTTLE_3, INPUT_PULLUP);
+}
+
+void loop() {
+  int16_t ax, ay, az, gx, gy, gz;
+  mpu.getMotion6(&ax, &ay, &az, &gx, &gy, &gz);
+
+  // 計算手沖壺傾角（度）
+  float tilt = atan2((float)ax, sqrt((float)ay * ay + (float)az * az)) * 180.0 / PI;
+  float gyroMag = abs(gx) / 131.0;
+
+  // 拿起豆瓶時微動開關釋放（HIGH）
+  int bottle = 0;
+  if (digitalRead(PIN_BOTTLE_1) == HIGH) bottle = 1;
+  else if (digitalRead(PIN_BOTTLE_2) == HIGH) bottle = 2;
+  else if (digitalRead(PIN_BOTTLE_3) == HIGH) bottle = 3;
+
+  // 輸出 NDJSON（同時相容 Unity 與 Chrome Web Serial）
+  Serial.print("{\\"tilt\\":");
+  Serial.print(abs(tilt), 1);
+  Serial.print(",\\"gyro\\":");
+  Serial.print(gyroMag, 1);
+  Serial.print(",\\"bottle\\":");
+  Serial.print(bottle);
+  Serial.println("}");
+
+  delay(50); // 20Hz 穩定輸出
+}`,
+        },
+        unity: {
+          name: 'SerialManager.cs',
+          code: `using System;
+using System.IO.Ports;
+using UnityEngine;
+
+[Serializable]
+public struct SensorPacket {
+    public float tilt;
+    public float gyro;
+    public int bottle;
+}
+
+public class SerialManager : MonoBehaviour {
+    public string portName = "COM3";
+    public int baudRate = 115200;
+    public SensorPacket Latest { get; private set; }
+    private SerialPort _port;
+
+    void Start() => TryConnect();
+
+    void TryConnect() {
+        try {
+            _port = new SerialPort(portName, baudRate) { ReadTimeout = 20 };
+            _port.Open();
+        } catch (Exception e) {
+            Debug.LogWarning($"[Serial] 連線失敗，將改用鍵盤備援：{e.Message}");
+        }
+    }
+
+    void Update() {
+        if (_port == null || !_port.IsOpen) return;
+        try {
+            string line = _port.ReadLine();
+            if (!string.IsNullOrWhiteSpace(line)) {
+                Latest = JsonUtility.FromJson<SensorPacket>(line);
+            }
+        } catch (TimeoutException) { /* 正常略過 */ }
+    }
+
+    void OnDestroy() {
+        if (_port != null && _port.IsOpen) _port.Close();
+    }
+}`,
+        },
+      };
+
+      const nodeDetail = document.getElementById('nodeDetail');
+      function selectNode(key) {
+        document.querySelectorAll('.flow-node').forEach((n) => n.classList.toggle('active', n.dataset.node === key));
+        nodeDetail.innerHTML = DETAILS[key];
+      }
+      document.querySelectorAll('.flow-node').forEach((n) => n.addEventListener('click', () => selectNode(n.dataset.node)));
+      selectNode('input');
+
+      const codeDisplay = document.getElementById('codeDisplay');
+      const codeFilename = document.getElementById('codeFilename');
+      let currentLang = 'arduino';
+      function selectCode(lang) {
+        currentLang = lang;
+        document.querySelectorAll('.code-tab').forEach((b) => {
+          b.className = b.dataset.lang === lang ? 'btn btn-primary btn-sm code-tab' : 'btn btn-outline btn-sm code-tab';
+        });
+        codeFilename.textContent = CODES[lang].name;
+        codeDisplay.textContent = CODES[lang].code;
+      }
+      document.querySelectorAll('.code-tab').forEach((b) => b.addEventListener('click', () => selectCode(b.dataset.lang)));
+      selectCode('arduino');
+
+      document.getElementById('copyCodeBtn').addEventListener('click', (e) => {
+        navigator.clipboard?.writeText(CODES[currentLang].code);
+        e.target.textContent = '✅ 已複製！';
+        setTimeout(() => (e.target.textContent = '📋 複製程式碼'), 1500);
+      });
+    })();
+  </script>
+</body>
+</html>
