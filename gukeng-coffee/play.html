@@ -205,16 +205,16 @@
         },
         2: {
           title: '關卡 02：3D 金屬滾筒烘豆',
-          msg: '連續點擊「轉動滾筒」模擬握拳畫圓，觀察豆色轉變與第一爆聲響。',
+          msg: '直接在 3D 畫面上「用手指／滑鼠畫圓拖曳」轉動滾筒把手，觀察豆色轉變與第一爆聲響！',
           controls: `
-            <h3>烘焙控制</h3>
-            <p style="font-size:0.88rem;color:var(--text-muted);margin-bottom:14px;">持續轉動滾筒以均勻受熱，完成後生豆會由淺綠轉為醇厚焦糖棕。</p>
-            <button class="btn btn-primary" style="width:100%;" onclick="Gukeng3D.spinRoaster()">🔄 轉動滾筒（模擬握拳畫圓）</button>
+            <h3>手指畫圓操控</h3>
+            <p style="font-size:0.88rem;color:var(--text-muted);margin-bottom:14px;">直接在左側 3D 畫面中<strong>按住並畫圓拖曳</strong>即可帶動滾筒把手旋轉（也支援下方輔助鍵）。</p>
+            <button class="btn btn-primary" style="width:100%;" onclick="Gukeng3D.spinRoaster()">🔄 輔助轉動一圈</button>
           `,
         },
         3: {
           title: '關卡 03：豆瓶微動開關與手搖研磨',
-          msg: '先選擇一瓶咖啡豆查看風味（將帶入最終紀念卡），再轉動手搖磨豆機。',
+          msg: '先選擇豆瓶風味，再直接於 3D 畫面上「畫圓拖曳」轉動手搖磨豆機把手！',
           controls: `
             <h3>1. 拿起豆瓶（微動開關）</h3>
             <div class="bottle-grid" style="margin:10px 0 14px;">
@@ -222,15 +222,17 @@
               <button class="bottle-btn" data-b="2" data-label="日曬（熱帶果・焦糖）">☀️ 日曬<br><small>甜感濃郁</small></button>
               <button class="bottle-btn" data-b="3" data-label="蜜處理（蜂蜜・堅果）">🍯 蜜處理<br><small>平衡滑順</small></button>
             </div>
-            <h3>2. 手搖研磨</h3>
-            <button class="btn btn-primary" style="width:100%;margin-top:8px;" onclick="Gukeng3D.turnGrinder()">⚙️ 轉動磨豆機把手</button>
+            <h3>2. 手指畫圓手搖研磨</h3>
+            <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:8px;">直接在 3D 畫面畫圓拖曳把手，觀察下方玻璃罐咖啡粉逐漸累積。</p>
+            <button class="btn btn-primary" style="width:100%;" onclick="Gukeng3D.turnGrinder()">⚙️ 輔助轉動一圈</button>
           `,
         },
         4: {
           title: '關卡 04：3D 細口壺手沖萃取',
-          msg: '將傾角維持在 30°–75° 之間穩定注水，或啟用手機陀螺儀直接傾斜手機倒水！',
+          msg: '直接在 3D 畫面「向左／向下拖曳」傾斜手沖壺並左右繞圓注水，或啟用手機陀螺儀！',
           controls: `
-            <h3>MPU6050 傾角控制</h3>
+            <h3>手沖壺傾角控制</h3>
+            <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:8px;">支援 3 種方式：① <strong>直接拖曳 3D 手沖壺</strong> ② 手機陀螺儀 ③ 下方滑桿。</p>
             <label style="font-size:0.86rem;font-weight:700;display:block;margin:8px 0;">
               手沖壺傾角：<span id="tiltVal">0°</span>
             </label>

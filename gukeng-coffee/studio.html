@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>拉花與合影實驗室｜古坑咖啡物語</title>
+  <title>拉花與 AR 合影實驗室｜古坑咖啡物語</title>
   <link rel="stylesheet" href="css/theme.css">
   <style>
     .studio-grid {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: 0.9fr 1.1fr;
       gap: 28px;
       align-items: start;
     }
@@ -20,24 +20,48 @@
       box-shadow: var(--shadow-md);
       text-align: center;
     }
+    .ar-stage-wrap {
+      position: relative;
+      display: inline-block;
+      max-width: 100%;
+      border-radius: 16px;
+      overflow: hidden;
+      background: #FAF6F0;
+      box-shadow: var(--shadow-sm);
+    }
     canvas {
       max-width: 100%;
       height: auto;
-      border-radius: 16px;
+      border-radius: 14px;
       display: block;
       margin: 0 auto;
     }
-    .pattern-row {
+    .countdown-overlay {
+      position: absolute;
+      inset: 0;
+      display: none;
+      place-items: center;
+      font-family: var(--font-serif);
+      font-size: 6rem;
+      font-weight: 900;
+      color: #fff;
+      text-shadow: 0 6px 24px rgba(43, 24, 16, 0.75);
+      background: rgba(43, 24, 16, 0.25);
+      pointer-events: none;
+    }
+    .flash-overlay {
+      position: absolute;
+      inset: 0;
+      background: #fff;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+    }
+    .pattern-row, .step-dots {
       display: flex;
       gap: 8px;
       justify-content: center;
       flex-wrap: wrap;
-      margin: 14px 0;
-    }
-    .step-dots {
-      display: flex;
-      gap: 8px;
-      justify-content: center;
       margin: 12px 0;
     }
     .step-dot {
@@ -53,16 +77,13 @@
       color: #fff;
       border-color: var(--caramel);
     }
-    .input-field {
-      width: 100%;
-      padding: 10px 14px;
-      border-radius: 10px;
-      border: 1.5px solid var(--border);
-      font-family: var(--font-sans);
-      font-size: 0.95rem;
-      margin-top: 6px;
+    .ar-controls {
+      text-align: left;
+      margin-top: 16px;
+      display: grid;
+      gap: 12px;
     }
-    @media (max-width: 880px) {
+    @media (max-width: 900px) {
       .studio-grid { grid-template-columns: 1fr; }
     }
   </style>
@@ -70,9 +91,9 @@
 <body>
   <section class="section" style="padding-top:32px;">
     <div class="container">
-      <div class="eyebrow">STAGE 05 & 06 · LATTE ART & PHOTO BOOTH</div>
-      <h1 style="font-size:clamp(1.7rem,3vw,2.4rem);">拉花與合影實驗室</h1>
-      <p class="lead" style="margin-bottom:28px;">完成四步驟數位創意拉花後，右側將即時套入你的專屬「古坑咖啡學徒紀念卡」，並承接你在第 3 關選擇的豆種風味。</p>
+      <div class="eyebrow">STAGE 05 & 06 · LATTE ART & LIVE AR PHOTO BOOTH</div>
+      <h1 style="font-size:clamp(1.7rem,3vw,2.4rem);">拉花與 AR 互動合影實驗室</h1>
+      <p class="lead" style="margin-bottom:28px;">在左側完成你的四步驟拉花，右側開啟前鏡頭把臉對準學徒透明挖空處，按下拍照即可將「真人＋專屬拉花」合體存檔！</p>
 
       <div class="studio-grid">
         <!-- Stage 5: Latte Art -->
@@ -96,27 +117,39 @@
           <p id="latteHint" style="font-size:0.84rem;color:var(--text-muted);">步驟 4：抬壺拉高收尾切線，完成愛心拉花！</p>
         </div>
 
-        <!-- Stage 6: Photo Card Booth -->
+        <!-- Stage 6: Live AR Webcam Photo Booth -->
         <div class="canvas-frame" id="booth">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-            <h3>06 專屬紀念卡合成</h3>
+            <h3>06 AR 前鏡頭合影背板</h3>
             <span class="pill" id="flavorBadge">水洗（花香・柑橘）</span>
           </div>
-          <canvas id="cardCanvas" width="600" height="800" style="box-shadow:var(--shadow-sm);"></canvas>
 
-          <div style="text-align:left;margin-top:16px;display:grid;gap:12px;">
-            <div>
-              <label style="font-size:0.85rem;font-weight:700;">學徒署名</label>
-              <input id="apprenticeName" class="input-field" type="text" value="古坑咖啡學徒" maxlength="16">
-            </div>
+          <div class="ar-stage-wrap">
+            <canvas id="arCanvas" width="591" height="665"></canvas>
+            <div class="countdown-overlay" id="countdownOverlay">3</div>
+            <div class="flash-overlay" id="flashOverlay"></div>
+          </div>
+
+          <video id="webcamVideo" autoplay playsinline muted style="display:none;"></video>
+
+          <div class="ar-controls">
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button id="startCamBtn" class="btn btn-primary btn-sm" type="button">🎥 開啟前鏡頭 AR 對位</button>
+              <button id="snapBtn" class="btn btn-accent btn-sm" type="button">📸 3 秒倒數拍照並存檔</button>
               <label class="btn btn-outline btn-sm" style="cursor:pointer;">
-                📷 上傳頭像照片
+                🖼️ 上傳照片備援
                 <input id="photoUpload" type="file" accept="image/*" style="display:none;">
               </label>
-              <button id="downloadCardBtn" class="btn btn-accent btn-sm" type="button">⬇ 下載專屬紀念卡 PNG</button>
             </div>
-            <p style="font-size:0.78rem;color:var(--text-muted);">隱私說明：所有影像僅於你的瀏覽器本機端合成，不會上傳至任何伺服器。</p>
+            <div>
+              <label style="font-size:0.82rem;font-weight:700;color:var(--text-muted);">
+                畫面縮放微調：<span id="zoomVal">1.0x</span>
+              </label>
+              <input id="zoomSlider" type="range" min="0.8" max="2.0" step="0.05" value="1.0" style="width:100%;accent-color:var(--caramel);">
+            </div>
+            <p id="camStatus" style="font-size:0.8rem;color:var(--text-muted);">
+              提示：點擊「開啟前鏡頭 AR 對位」後，將臉部移至挖空位置即可即時預覽合影效果。所有影像皆於本機端合成，不上傳伺服器。
+            </p>
           </div>
         </div>
       </div>
@@ -128,13 +161,23 @@
     (function () {
       const latteCanvas = document.getElementById('latteCanvas');
       const lctx = latteCanvas.getContext('2d');
-      const cardCanvas = document.getElementById('cardCanvas');
-      const cctx = cardCanvas.getContext('2d');
+      const arCanvas = document.getElementById('arCanvas');
+      const actx = arCanvas.getContext('2d');
+      const video = document.getElementById('webcamVideo');
+      const countdownEl = document.getElementById('countdownOverlay');
+      const flashEl = document.getElementById('flashOverlay');
+      const camStatus = document.getElementById('camStatus');
 
       const state = GukengState.get();
       let pattern = state.lattePattern || 'heart';
       let step = state.latteStep || 4;
       let userPhoto = null;
+      let camActive = false;
+      let camZoom = 1.0;
+
+      // Load real transparent AR backdrop (face + cup cutouts)
+      const backdropImg = new Image();
+      backdropImg.src = 'assets/backdrop_ar.webp';
 
       const HINTS = {
         heart: ['步驟 1：高處細流融合基底', '步驟 2：壓低壺嘴注入奶泡白圓', '步驟 3：持續擴大愛心主體', '步驟 4：抬壺向前切線完成愛心！'],
@@ -143,18 +186,9 @@
       };
 
       function drawLatte(ctx, size, pat, st) {
-        const cx = size / 2, cy = size / 2, r = size * 0.42;
+        const cx = size / 2, cy = size / 2, r = size * 0.44;
         ctx.clearRect(0, 0, size, size);
-
-        // Cup outer saucer & rim
         ctx.save();
-        ctx.beginPath();
-        ctx.arc(cx, cy, r + 14, 0, Math.PI * 2);
-        ctx.fillStyle = '#F7F2EB';
-        ctx.fill();
-        ctx.lineWidth = 4;
-        ctx.strokeStyle = '#DFD3C3';
-        ctx.stroke();
 
         // Espresso crema gradient
         const grad = ctx.createRadialGradient(cx, cy, r * 0.1, cx, cy, r);
@@ -166,7 +200,6 @@
         ctx.fillStyle = grad;
         ctx.fill();
 
-        // Draw foam art by pattern & step
         ctx.fillStyle = '#FFF9F0';
         ctx.strokeStyle = '#FFF9F0';
         const scale = r / 150;
@@ -174,12 +207,8 @@
         ctx.scale(scale, scale);
 
         if (pat === 'heart') {
-          if (st >= 1) {
-            ctx.beginPath(); ctx.arc(0, 10, 26, 0, Math.PI * 2); ctx.fill();
-          }
-          if (st >= 2) {
-            ctx.beginPath(); ctx.arc(0, 5, 48, 0, Math.PI * 2); ctx.fill();
-          }
+          if (st >= 1) { ctx.beginPath(); ctx.arc(0, 10, 26, 0, Math.PI * 2); ctx.fill(); }
+          if (st >= 2) { ctx.beginPath(); ctx.arc(0, 5, 48, 0, Math.PI * 2); ctx.fill(); }
           if (st >= 3) {
             ctx.beginPath();
             ctx.moveTo(0, 72);
@@ -188,7 +217,6 @@
             ctx.fill();
           }
           if (st >= 4) {
-            // Subtle crema outline inside heart
             ctx.strokeStyle = '#A86732';
             ctx.lineWidth = 4;
             ctx.beginPath();
@@ -233,79 +261,67 @@
         ctx.restore();
       }
 
-      function renderCard() {
-        const w = cardCanvas.width, h = cardCanvas.height;
-        const curState = GukengState.get();
-        const name = document.getElementById('apprenticeName').value.trim() || '古坑咖啡學徒';
+      // Composite AR frame onto any target canvas context (preview or high-res export)
+      function renderARFrame(ctx, w, h) {
+        ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = '#FAF6F0';
+        ctx.fillRect(0, 0, w, h);
 
-        // Warm parchment card background
-        const bg = cctx.createLinearGradient(0, 0, 0, h);
-        bg.addColorStop(0, '#FDF8F0');
-        bg.addColorStop(1, '#EFE2D1');
-        cctx.fillStyle = bg;
-        cctx.fillRect(0, 0, w, h);
+        // 1. Face Layer (behind face hole: x=0.497..0.704, y=0.205..0.404)
+        const fCx = w * 0.60, fCy = h * 0.305, fW = w * 0.32, fH = h * 0.30;
+        ctx.save();
+        ctx.beginPath();
+        ctx.ellipse(fCx, fCy, fW * 0.52, fH * 0.52, 0, 0, Math.PI * 2);
+        ctx.clip();
 
-        // Decorative border
-        cctx.strokeStyle = '#C87D32';
-        cctx.lineWidth = 6;
-        cctx.strokeRect(20, 20, w - 40, h - 40);
-
-        // Header
-        cctx.fillStyle = '#2B1810';
-        cctx.font = 'bold 34px "Noto Serif TC", serif';
-        cctx.textAlign = 'center';
-        cctx.fillText('古坑咖啡物語', w / 2, 82);
-        cctx.fillStyle = '#6E5849';
-        cctx.font = '16px "Noto Sans TC", sans-serif';
-        cctx.fillText('GUKENG COFFEE STORY · 專屬學徒紀念卡', w / 2, 112);
-
-        // Portrait Circle
-        cctx.save();
-        cctx.beginPath();
-        cctx.arc(w / 2, 240, 88, 0, Math.PI * 2);
-        cctx.fillStyle = '#E6D5C3';
-        cctx.fill();
-        cctx.clip();
-        if (userPhoto) {
-          const ratio = Math.max(176 / userPhoto.width, 176 / userPhoto.height);
-          const dw = userPhoto.width * ratio, dh = userPhoto.height * ratio;
-          cctx.drawImage(userPhoto, w / 2 - dw / 2, 240 - dh / 2, dw, dh);
+        if (camActive && video.readyState >= 2) {
+          const vw = video.videoWidth || 640;
+          const vh = video.videoHeight || 480;
+          const scale = Math.max(fW / vw, fH / vh) * camZoom;
+          const dw = vw * scale, dh = vh * scale;
+          // Mirror front camera horizontally
+          ctx.translate(fCx, fCy);
+          ctx.scale(-1, 1);
+          ctx.drawImage(video, -dw / 2, -dh / 2, dw, dh);
+        } else if (userPhoto) {
+          const scale = Math.max(fW / userPhoto.width, fH / userPhoto.height) * camZoom;
+          const dw = userPhoto.width * scale, dh = userPhoto.height * scale;
+          ctx.drawImage(userPhoto, fCx - dw / 2, fCy - dh / 2, dw, dh);
         } else {
-          cctx.fillStyle = '#5C3A21';
-          cctx.font = '64px sans-serif';
-          cctx.textAlign = 'center';
-          cctx.fillText('🧑‍🍳', w / 2, 262);
+          ctx.fillStyle = '#EAE0D2';
+          ctx.fillRect(fCx - fW / 2, fCy - fH / 2, fW, fH);
+          ctx.fillStyle = '#8C725B';
+          ctx.font = `bold ${Math.round(w * 0.028)}px "Noto Sans TC", sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.fillText('請開啟前鏡頭', fCx, fCy - 6);
+          ctx.fillText('把臉移到這裡', fCx, fCy + Math.round(w * 0.036));
         }
-        cctx.restore();
-        cctx.strokeStyle = '#fff';
-        cctx.lineWidth = 6;
-        cctx.beginPath(); cctx.arc(w / 2, 240, 88, 0, Math.PI * 2); cctx.stroke();
+        ctx.restore();
 
-        // Draw Latte Cup in lower middle
-        cctx.drawImage(latteCanvas, w / 2 - 125, 355, 250, 250);
+        // 2. Latte Art Cup Layer (behind cup hole: x=0.390..0.604, y=0.613..0.728)
+        const cupX = w * 0.375;
+        const cupY = h * 0.602;
+        const cupW = w * 0.245;
+        const cupH = h * 0.138;
+        ctx.drawImage(latteCanvas, cupX, cupY, cupW, cupH);
 
-        // Apprentice Name & Flavor
-        cctx.fillStyle = '#2B1810';
-        cctx.font = 'bold 28px "Noto Serif TC", serif';
-        cctx.fillText(name, w / 2, 650);
-
-        cctx.fillStyle = '#3E6B48';
-        cctx.font = 'bold 18px "Noto Sans TC", sans-serif';
-        cctx.fillText(`風味選豆：${curState.beanProcess}`, w / 2, 688);
-
-        // Footer
-        cctx.fillStyle = '#6E5849';
-        cctx.font = '14px "Noto Sans TC", sans-serif';
-        cctx.fillText(`國立雲林科技大學 · 115-1 互動媒體整合 ｜ ${new Date().toLocaleDateString('zh-TW')}`, w / 2, 748);
+        // 3. Foreground Transparent AR Backdrop
+        if (backdropImg.complete && backdropImg.naturalWidth > 0) {
+          ctx.drawImage(backdropImg, 0, 0, w, h);
+        }
       }
 
-      function refreshAll() {
+      function loopAR() {
+        renderARFrame(actx, arCanvas.width, arCanvas.height);
+        requestAnimationFrame(loopAR);
+      }
+
+      function refreshLatte() {
         drawLatte(lctx, 420, pattern, step);
         document.getElementById('stepLabel').textContent = `步驟 ${step} / 4`;
         document.getElementById('latteHint').textContent = HINTS[pattern][step - 1];
         document.getElementById('flavorBadge').textContent = GukengState.get().beanProcess;
         GukengState.set({ lattePattern: pattern, latteStep: step });
-        renderCard();
       }
 
       document.querySelectorAll('.pat-btn').forEach((btn) => {
@@ -314,7 +330,7 @@
           document.querySelectorAll('.pat-btn').forEach((b) => {
             b.className = b === btn ? 'btn btn-primary btn-sm pat-btn' : 'btn btn-outline btn-sm pat-btn';
           });
-          refreshAll();
+          refreshLatte();
         });
       });
 
@@ -322,28 +338,76 @@
         dot.addEventListener('click', () => {
           step = Number(dot.dataset.step);
           document.querySelectorAll('.step-dot').forEach((d) => d.classList.toggle('active', Number(d.dataset.step) === step));
-          refreshAll();
+          refreshLatte();
         });
       });
 
-      document.getElementById('apprenticeName').addEventListener('input', renderCard);
+      document.getElementById('zoomSlider').addEventListener('input', (e) => {
+        camZoom = Number(e.target.value);
+        document.getElementById('zoomVal').textContent = camZoom.toFixed(2) + 'x';
+      });
+
+      document.getElementById('startCamBtn').addEventListener('click', async () => {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          camStatus.textContent = '此瀏覽器不支援相機存取，請改用「上傳照片備援」。';
+          return;
+        }
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: 'user', width: { ideal: 720 }, height: { ideal: 720 } },
+            audio: false,
+          });
+          video.srcObject = stream;
+          await video.play();
+          camActive = true;
+          camStatus.textContent = '✅ 前鏡頭已開啟！請把臉移至學徒挖空處，準備好就按「3 秒倒數拍照並存檔」。';
+        } catch (err) {
+          camStatus.textContent = '無法開啟前鏡頭（' + err.message + '），可改用「上傳照片備援」。';
+        }
+      });
 
       document.getElementById('photoUpload').addEventListener('change', (e) => {
         const file = e.target.files?.[0];
         if (!file) return;
         const img = new Image();
-        img.onload = () => { userPhoto = img; renderCard(); };
+        img.onload = () => {
+          userPhoto = img;
+          camActive = false;
+          camStatus.textContent = '✅ 已套用上傳照片，可微調縮放後點擊存檔！';
+        };
         img.src = URL.createObjectURL(file);
       });
 
-      document.getElementById('downloadCardBtn').addEventListener('click', () => {
-        const a = document.createElement('a');
-        a.download = `古坑咖啡物語_紀念卡_${Date.now()}.png`;
-        a.href = cardCanvas.toDataURL('image/png');
-        a.click();
+      document.getElementById('snapBtn').addEventListener('click', () => {
+        let count = 3;
+        countdownEl.style.display = 'grid';
+        countdownEl.textContent = count;
+        const timer = setInterval(() => {
+          count--;
+          if (count > 0) {
+            countdownEl.textContent = count;
+          } else {
+            clearInterval(timer);
+            countdownEl.style.display = 'none';
+            // Shutter flash
+            flashEl.style.opacity = '0.9';
+            setTimeout(() => (flashEl.style.opacity = '0'), 220);
+
+            // Export crisp full-res 1182x1330 PNG
+            const out = document.createElement('canvas');
+            out.width = 1182; out.height = 1330;
+            renderARFrame(out.getContext('2d'), 1182, 1330);
+            const a = document.createElement('a');
+            a.download = `古坑咖啡物語_AR合影_${Date.now()}.png`;
+            a.href = out.toDataURL('image/png');
+            a.click();
+            camStatus.textContent = '🎉 合影已存檔下載（1182 × 1330 PNG）！';
+          }
+        }, 1000);
       });
 
-      refreshAll();
+      refreshLatte();
+      loopAR();
     })();
   </script>
 </body>
