@@ -83,6 +83,69 @@
       display: grid;
       gap: 12px;
     }
+    /* Fullscreen AR Kiosk Overlay */
+    .ar-fullscreen {
+      position: fixed;
+      inset: 0;
+      z-index: 2000;
+      background: #1A120D;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 12px 92px;
+    }
+    .ar-fullscreen.open { display: flex; }
+    .ar-fs-stage {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      max-width: 100%;
+      max-height: calc(100vh - 108px);
+    }
+    .ar-fs-stage canvas {
+      max-height: calc(100vh - 108px);
+      max-width: 100vw;
+      width: auto;
+      height: auto;
+      border-radius: 16px;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+    }
+    .ar-fs-bar {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(43, 24, 16, 0.92);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+      padding: 10px 18px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: #fff;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+      max-width: 95vw;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .ar-fs-toast {
+      position: fixed;
+      top: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(62, 107, 72, 0.95);
+      color: #fff;
+      padding: 10px 20px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      display: none;
+      z-index: 2100;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+    }
     @media (max-width: 900px) {
       .studio-grid { grid-template-columns: 1fr; }
     }
@@ -134,8 +197,9 @@
 
           <div class="ar-controls">
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <button id="startCamBtn" class="btn btn-primary btn-sm" type="button">🎥 開啟前鏡頭 AR 對位</button>
-              <button id="snapBtn" class="btn btn-accent btn-sm" type="button">📸 3 秒倒數拍照並存檔</button>
+              <button id="fullscreenArBtn" class="btn btn-accent btn-sm" type="button">🖥️ 全螢幕前鏡頭 AR 拍照（倒數 5 秒）</button>
+              <button id="startCamBtn" class="btn btn-primary btn-sm" type="button">🎥 開啟前鏡頭</button>
+              <button id="snapBtn" class="btn btn-outline btn-sm" type="button">📸 3 秒倒數拍照</button>
               <label class="btn btn-outline btn-sm" style="cursor:pointer;">
                 🖼️ 上傳照片備援
                 <input id="photoUpload" type="file" accept="image/*" style="display:none;">
@@ -148,13 +212,31 @@
               <input id="zoomSlider" type="range" min="0.8" max="2.0" step="0.05" value="1.0" style="width:100%;accent-color:var(--caramel);">
             </div>
             <p id="camStatus" style="font-size:0.8rem;color:var(--text-muted);">
-              提示：點擊「開啟前鏡頭 AR 對位」後，將臉部移至挖空位置即可即時預覽合影效果。所有影像皆於本機端合成，不上傳伺服器。
+              提示：點擊「全螢幕前鏡頭 AR 拍照」會自動開啟前鏡頭並將背板放大至全螢幕，對準臉部後按拍照即倒數 5 秒自動存檔。所有影像皆於本機端合成。
             </p>
           </div>
         </div>
       </div>
     </div>
   </section>
+
+  <!-- Fullscreen AR Kiosk Mode Overlay -->
+  <div class="ar-fullscreen" id="arFullscreen" role="dialog" aria-modal="true" aria-label="全螢幕 AR 合影模式">
+    <div class="ar-fs-toast" id="arFsToast">🎉 合影已存檔下載！</div>
+    <div class="ar-fs-stage">
+      <canvas id="arFsCanvas" width="886" height="998"></canvas>
+      <div class="countdown-overlay" id="fsCountdown" style="font-size:9rem;">5</div>
+      <div class="flash-overlay" id="fsFlash"></div>
+    </div>
+    <div class="ar-fs-bar">
+      <button id="fsSnapBtn" class="btn btn-accent" type="button">📸 倒數 5 秒拍照存檔</button>
+      <label style="font-size:0.82rem;display:flex;align-items:center;gap:6px;">
+        縮放
+        <input id="fsZoomSlider" type="range" min="0.8" max="2.0" step="0.05" value="1.0" style="width:96px;accent-color:var(--caramel);">
+      </label>
+      <button id="fsCloseBtn" class="btn btn-outline btn-sm" type="button" style="background:rgba(255,255,255,0.12);color:#fff;border-color:rgba(255,255,255,0.25);">✕ 退出全螢幕</button>
+    </div>
+  </div>
 
   <script src="js/nav.js"></script>
   <script>
@@ -311,9 +393,74 @@
         }
       }
 
+      const arFsOverlay = document.getElementById('arFullscreen');
+      const arFsCanvas = document.getElementById('arFsCanvas');
+      const fsCtx = arFsCanvas.getContext('2d');
+      const fsCountdownEl = document.getElementById('fsCountdown');
+      const fsFlashEl = document.getElementById('fsFlash');
+      const fsToastEl = document.getElementById('arFsToast');
+      const fsZoomSlider = document.getElementById('fsZoomSlider');
+      let isFullscreenOpen = false;
+      let isCountingDown = false;
+
       function loopAR() {
         renderARFrame(actx, arCanvas.width, arCanvas.height);
+        if (isFullscreenOpen) {
+          renderARFrame(fsCtx, arFsCanvas.width, arFsCanvas.height);
+        }
         requestAnimationFrame(loopAR);
+      }
+
+      async function startCamera() {
+        if (camActive) return true;
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          camStatus.textContent = '此瀏覽器不支援相機存取，請改用「上傳照片備援」。';
+          return false;
+        }
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: 'user', width: { ideal: 720 }, height: { ideal: 720 } },
+            audio: false,
+          });
+          video.srcObject = stream;
+          await video.play();
+          camActive = true;
+          camStatus.textContent = '✅ 前鏡頭已開啟！請把臉移至學徒挖空處，準備好就按拍照存檔。';
+          return true;
+        } catch (err) {
+          camStatus.textContent = '無法開啟前鏡頭（' + err.message + '），可改用「上傳照片備援」。';
+          return false;
+        }
+      }
+
+      function runCountdownAndSave(seconds, cdEl, flEl, onDone) {
+        if (isCountingDown) return;
+        isCountingDown = true;
+        let count = seconds;
+        cdEl.style.display = 'grid';
+        cdEl.textContent = count;
+        const timer = setInterval(() => {
+          count--;
+          if (count > 0) {
+            cdEl.textContent = count;
+          } else {
+            clearInterval(timer);
+            cdEl.style.display = 'none';
+            flEl.style.opacity = '0.92';
+            setTimeout(() => (flEl.style.opacity = '0'), 240);
+
+            // Export crisp full-res 1182x1330 PNG
+            const out = document.createElement('canvas');
+            out.width = 1182; out.height = 1330;
+            renderARFrame(out.getContext('2d'), 1182, 1330);
+            const a = document.createElement('a');
+            a.download = `古坑咖啡物語_AR合影_${Date.now()}.png`;
+            a.href = out.toDataURL('image/png');
+            a.click();
+            isCountingDown = false;
+            onDone?.();
+          }
+        }, 1000);
       }
 
       function refreshLatte() {
@@ -342,28 +489,32 @@
         });
       });
 
-      document.getElementById('zoomSlider').addEventListener('input', (e) => {
-        camZoom = Number(e.target.value);
+      function syncZoom(val) {
+        camZoom = Number(val);
+        document.getElementById('zoomSlider').value = camZoom;
+        fsZoomSlider.value = camZoom;
         document.getElementById('zoomVal').textContent = camZoom.toFixed(2) + 'x';
+      }
+      document.getElementById('zoomSlider').addEventListener('input', (e) => syncZoom(e.target.value));
+      fsZoomSlider.addEventListener('input', (e) => syncZoom(e.target.value));
+
+      document.getElementById('startCamBtn').addEventListener('click', startCamera);
+
+      document.getElementById('fullscreenArBtn').addEventListener('click', async () => {
+        await startCamera();
+        isFullscreenOpen = true;
+        arFsOverlay.classList.add('open');
+        document.body.style.overflow = 'hidden';
       });
 
-      document.getElementById('startCamBtn').addEventListener('click', async () => {
-        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-          camStatus.textContent = '此瀏覽器不支援相機存取，請改用「上傳照片備援」。';
-          return;
-        }
-        try {
-          const stream = await navigator.mediaDevices.getUserMedia({
-            video: { facingMode: 'user', width: { ideal: 720 }, height: { ideal: 720 } },
-            audio: false,
-          });
-          video.srcObject = stream;
-          await video.play();
-          camActive = true;
-          camStatus.textContent = '✅ 前鏡頭已開啟！請把臉移至學徒挖空處，準備好就按「3 秒倒數拍照並存檔」。';
-        } catch (err) {
-          camStatus.textContent = '無法開啟前鏡頭（' + err.message + '），可改用「上傳照片備援」。';
-        }
+      function closeFullscreen() {
+        isFullscreenOpen = false;
+        arFsOverlay.classList.remove('open');
+        document.body.style.overflow = '';
+      }
+      document.getElementById('fsCloseBtn').addEventListener('click', closeFullscreen);
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && isFullscreenOpen) closeFullscreen();
       });
 
       document.getElementById('photoUpload').addEventListener('change', (e) => {
@@ -379,31 +530,16 @@
       });
 
       document.getElementById('snapBtn').addEventListener('click', () => {
-        let count = 3;
-        countdownEl.style.display = 'grid';
-        countdownEl.textContent = count;
-        const timer = setInterval(() => {
-          count--;
-          if (count > 0) {
-            countdownEl.textContent = count;
-          } else {
-            clearInterval(timer);
-            countdownEl.style.display = 'none';
-            // Shutter flash
-            flashEl.style.opacity = '0.9';
-            setTimeout(() => (flashEl.style.opacity = '0'), 220);
+        runCountdownAndSave(3, countdownEl, flashEl, () => {
+          camStatus.textContent = '🎉 合影已存檔下載（1182 × 1330 PNG）！';
+        });
+      });
 
-            // Export crisp full-res 1182x1330 PNG
-            const out = document.createElement('canvas');
-            out.width = 1182; out.height = 1330;
-            renderARFrame(out.getContext('2d'), 1182, 1330);
-            const a = document.createElement('a');
-            a.download = `古坑咖啡物語_AR合影_${Date.now()}.png`;
-            a.href = out.toDataURL('image/png');
-            a.click();
-            camStatus.textContent = '🎉 合影已存檔下載（1182 × 1330 PNG）！';
-          }
-        }, 1000);
+      document.getElementById('fsSnapBtn').addEventListener('click', () => {
+        runCountdownAndSave(5, fsCountdownEl, fsFlashEl, () => {
+          fsToastEl.style.display = 'block';
+          setTimeout(() => (fsToastEl.style.display = 'none'), 2600);
+        });
       });
 
       refreshLatte();
